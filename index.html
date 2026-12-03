@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Mopopeli</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#9fd0f5;font-family:system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{display:block}
+#menu{position:fixed;inset:0;background:#14324a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;z-index:5;overflow:auto}
+button{font:600 18px system-ui;color:#fff;background:#2b6f9e;border:0;border-radius:14px;padding:14px 22px}
+#menu button{width:min(280px,100%)}
+.hud{position:fixed;background:#0009;border-radius:12px;padding:8px 12px;pointer-events:none}
+#task{left:8px;top:calc(8px + env(safe-area-inset-top));max-width:calc(100% - 190px);font-size:15px}
+#speed{left:50%;transform:translateX(-50%);bottom:calc(118px + env(safe-area-inset-bottom));font-size:22px;font-weight:700}
+#map{position:fixed;right:8px;top:calc(8px + env(safe-area-inset-top));width:140px;height:140px;border-radius:12px;background:#dfe8d8}
+.ctl{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;background:#0007;font-size:28px;padding:0;touch-action:none}
+#bL{left:12px}#bR{left:100px}#bB{right:100px}#bG{right:12px;background:#1f8a4cdd}
+#cam,#home{position:fixed;right:8px;top:calc(156px + env(safe-area-inset-top));font-size:14px;padding:8px 12px;background:#0008}
+#home{top:calc(198px + env(safe-area-inset-top))}
+#credit{position:fixed;bottom:2px;left:50%;transform:translateX(-50%);font-size:10px;color:#fff;text-shadow:0 0 3px #000;white-space:nowrap}
+#credit a{color:#fff}
+</style>
+</head>
+<body>
+<div id="menu">
+  <h1>🛵 Mopopeli</h1>
+  <div id="status">Valitse alue ja mopon väri</div>
+  <input type="color" id="color" value="#d62828" aria-label="Mopon väri">
+  <button data-place="palokka">Palokka, Jyväskylä</button>
+  <button data-place="london">Lontoo, Westminster</button>
+</div>
+<div id="task" class="hud" hidden></div>
+<div id="speed" class="hud" hidden></div>
+<canvas id="map" width="280" height="280" hidden></canvas>
+<button id="cam" hidden>Kamera</button><button id="home" hidden>Valikko</button>
+<button class="ctl" id="bL" hidden>◀</button><button class="ctl" id="bR" hidden>▶</button>
+<button class="ctl" id="bB" hidden>■</button><button class="ctl" id="bG" hidden>▲</button>
+<div id="credit">Karttadata © <a href="https://www.openstreetmap.org/copyright">OpenStreetMapin tekijät</a></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const PLACES={
+  palokka:{name:"Palokka",lat:62.2920,lon:25.7210,radius:1500,left:false,find:true},
+  london:{name:"Westminster",lat:51.5007,lon:-0.1300,radius:700,left:true}
+};
+const SERVERS=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+const MAXKMH=45;
+
+async function overpass(q){
+  let err;
+  for(const url of SERVERS){
+    let t;
+    try{
+      // pelkkä merkkijono: esikatseluikkunat eivät pysty kopioimaan URLSearchParams- tai signal-olioita
+      const req=fetch(url,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+encodeURIComponent(q)})
+        .then(r=>{if(!r.ok) throw new Error("HTTP "+r.status); return r.json()});
+      const j=await Promise.race([req,new Promise((_,no)=>t=setTimeout(()=>no(new Error("aikakatkaisu")),40000))]);
+      if(j.remark && /error/i.test(j.remark)) throw new Error(j.remark);
+      return j.elements;
+    }catch(e){err=e}finally{clearTimeout(t)}
+  }
+  throw err;
+}
+
+async function load(key){
+  const p={...PLACES[key]}, ck="https://cache.local/mopo-v1-"+key;
+  try{const c=await caches.open("mopo"), hit=await c.match(ck); if(hit) return {p,...await hit.json()};}catch(e){}
+  if(p.find){
+    try{
+      const n=await overpass('[out:json][timeout:20];node["place"]["name"="Palokka"](62.2,25.6,62.4,25.85);out;');
+      if(n[0] && n[0].lat){p.lat=n[0].lat;p.lon=n[0].lon}
+    }catch(e){}
+  }
+  const a=`(around:${p.radius},${p.lat},${p.lon})`;
+  const elements=await overpass(`[out:json][timeout:35];(way["highway"]${a};way["building"]${a};way["natural"="water"]${a};nwr["amenity"~"^(library|school|fuel|pharmacy|cafe|fast_food)$"]${a};nwr["shop"="supermarket"]${a};);out body center geom;`);
+  const data={elements,lat:p.lat,lon:p.lon};
+  try{const c=await caches.open("mopo"); await c.put(ck,new Response(JSON.stringify(data)));}catch(e){}
+  return {p,...data};
+}
+
+/* ---------- maailma ---------- */
+let renderer,scene,camera,moped,beacon,W,running=false;
+const CELL=40;
+const cellKey=(x,z)=>Math.floor(x/CELL)+","+Math.floor(z/CELL);
+function addToGrid(grid,item,x0,z0,x1,z1){
+  for(let i=Math.floor(x0/CELL);i<=Math.floor(x1/CELL);i++)
+    for(let j=Math.floor(z0/CELL);j<=Math.floor(z1/CELL);j++){
+      const k=i+","+j; (grid.get(k)||grid.set(k,[]).get(k)).push(item);
+    }
+}
+function inPoly(x,z,pts){
+  let c=false;
+  for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+    const a=pts[i],b=pts[j];
+    if((a.z>z)!==(b.z>z) && x<(b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x) c=!c;
+  }
+  return c;
+}
+function segDist(x,z,a,b){
+  const dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz||1;
+  const t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l));
+  const px=a.x+dx*t,pz=a.z+dz*t;
+  return {d:Math.hypot(x-px,z-pz),x:px,z:pz};
+}
+function meshFrom(pos,color){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  g.computeVertexNormals();
+  return new THREE.Mesh(g,new THREE.MeshLambertMaterial({color,side:THREE.DoubleSide}));
+}
+function flat(pts,y,out){
+  const v=pts.map(p=>new THREE.Vector2(p.x,p.z));
+  for(const f of THREE.ShapeUtils.triangulateShape(v,[]))
+    for(const i of f) out.push(v[i].x,y,v[i].y);
+}
+
+function build(d){
+  const kx=111320*Math.cos(d.lat*Math.PI/180), kz=110540;
+  const P=g=>({x:(g.lon-d.lon)*kx,z:-(g.lat-d.lat)*kz});
+  W={p:d.p,roads:[],segs:new Map(),walls:new Map(),waters:[],bridges:new Map(),pois:[],buildings:[]};
+  const road=[],path=[],water=[],walls=[[],[],[]],roofs=[];
+  for(const e of d.elements){
+    const t=e.tags||{};
+    if(t.amenity||t.shop){
+      const c=e.center||(e.lat!==undefined?e:e.geometry&&e.geometry[0]);
+      if(c) W.pois.push({...P(c),type:t.amenity||t.shop,name:t.name||""});
+    }
+    if(!e.geometry) continue;
+    const pts=e.geometry.map(P);
+    if(t.highway && !["proposed","construction","steps","corridor","platform"].includes(t.highway) && t.area!=="yes"){
+      const small=/footway|path|cycleway|pedestrian|track|bridleway/.test(t.highway);
+      const width=small?3:/primary|trunk|motorway/.test(t.highway)?10:/secondary|tertiary/.test(t.highway)?8:6;
+      const out=small?path:road, y=small?0.06:0.1+width*0.002;
+      W.roads.push({pts,width,small});
+      for(let i=1;i<pts.length;i++){
+        const a=pts[i-1],b=pts[i],l=Math.hypot(b.x-a.x,b.z-a.z); if(!l) continue;
+        const nx=-(b.z-a.z)/l*width/2,nz=(b.x-a.x)/l*width/2;
+        const ex=(b.x-a.x)/l*width*0.3,ez=(b.z-a.z)/l*width*0.3;
+        const q=[[a.x+nx-ex,a.z+nz-ez],[a.x-nx-ex,a.z-nz-ez],[b.x+nx+ex,b.z+nz+ez],[b.x-nx+ex,b.z-nz+ez]];
+        for(const i2 of [0,1,2,2,1,3]) out.push(q[i2][0],y,q[i2][1]);
+        const s={a,b,width,small};
+        const box=[Math.min(a.x,b.x)-width,Math.min(a.z,b.z)-width,Math.max(a.x,b.x)+width,Math.max(a.z,b.z)+width];
+        addToGrid(W.segs,s,...box);
+        if(t.bridge||t.tunnel) addToGrid(W.bridges,s,...box);
+      }
+    } else if(pts.length>3 && t.building){
+      const h=parseFloat(t.height)||(parseFloat(t["building:levels"])||2)*3;
+      const c=Math.abs(e.id||0)%3;
+      for(let i=1;i<pts.length;i++){
+        const a=pts[i-1],b=pts[i];
+        walls[c].push(a.x,0,a.z,b.x,0,b.z,a.x,h,a.z,a.x,h,a.z,b.x,0,b.z,b.x,h,b.z);
+      }
+      const ring=pts.slice(0,-1);
+      flat(ring,h,roofs); W.buildings.push(ring);
+      const xs=ring.map(p=>p.x),zs=ring.map(p=>p.z);
+      addToGrid(W.walls,ring,Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs));
+    } else if(pts.length>3 && t.natural==="water"){
+      const ring=pts.slice(0,-1); flat(ring,0.03,water); W.waters.push(ring);
+    }
+  }
+  if(!W.roads.length) throw new Error("Alueelta ei saatu teitä");
+
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x9fd0f5);
+  scene.fog=new THREE.Fog(0x9fd0f5,150,600);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x556644,0.85));
+  const sun=new THREE.DirectionalLight(0xffffff,0.45); sun.position.set(1,2,0.5); scene.add(sun);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(8000,8000),new THREE.MeshLambertMaterial({color:0x79a85a}));
+  ground.rotation.x=-Math.PI/2; scene.add(ground);
+  scene.add(meshFrom(water,0x3b7fc4),meshFrom(path,0xc9bda3),meshFrom(road,0x55575c));
+  [0xd9c7a7,0xb5654d,0xe6e2da].forEach((col,i)=>scene.add(meshFrom(walls[i],col)));
+  scene.add(meshFrom(roofs,0x6d6a6a));
+
+  moped=makeMoped($("color").value); scene.add(moped);
+  beacon=new THREE.Mesh(new THREE.CylinderGeometry(4,4,60,16,1,true),
+    new THREE.MeshBasicMaterial({color:0xffd60a,transparent:true,opacity:0.45,side:THREE.DoubleSide,fog:false}));
+  scene.add(beacon);
+}
+
+function makeMoped(color){
+  const g=new THREE.Group();
+  const part=(geo,col,x,y,z)=>{const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:col}));m.position.set(x,y,z);g.add(m);return m};
+  const wheel=new THREE.CylinderGeometry(0.28,0.28,0.12,18); wheel.rotateZ(Math.PI/2);
+  part(wheel,0x111111,0,0.28,-0.6); part(wheel,0x111111,0,0.28,0.6);
+  part(new THREE.BoxGeometry(0.34,0.3,0.9),color,0,0.55,0.15);
+  part(new THREE.BoxGeometry(0.3,0.65,0.14),color,0,0.72,-0.48);
+  part(new THREE.BoxGeometry(0.28,0.1,0.6),0x222222,0,0.76,0.3);
+  part(new THREE.BoxGeometry(0.7,0.06,0.06),0x222222,0,1.08,-0.48);
+  part(new THREE.BoxGeometry(0.4,0.6,0.28),0x264653,0,1.15,0.2);
+  part(new THREE.SphereGeometry(0.2,16,12),0xf4f4f4,0,1.62,0.14);
+  return g;
+}
+
+/* ---------- peli ---------- */
+const S={x:0,z:0,h:0,v:0,score:0,target:null,time:0,msg:"",msgT:0,first:false};
+const keys={L:false,R:false,G:false,B:false};
+const NAMES={library:"kirjastolle",school:"koululle",supermarket:"kauppaan",fuel:"huoltoasemalle",pharmacy:"apteekkiin",cafe:"kahvilaan",fast_food:"grillille"};
+
+function nearestRoad(x,z,includeSmall){
+  let best=null;
+  for(const r of W.roads){
+    if(r.small && !includeSmall) continue;
+    for(let i=1;i<r.pts.length;i++){
+      const s=segDist(x,z,r.pts[i-1],r.pts[i]);
+      if(!best||s.d<best.d) best={...s,h:Math.atan2(-(r.pts[i].x-r.pts[i-1].x),-(r.pts[i].z-r.pts[i-1].z))};
+    }
+  }
+  return best;
+}
+const blocked=(x,z)=>
+  (W.walls.get(cellKey(x,z))||[]).some(r=>inPoly(x,z,r)) ||
+  (W.waters.some(r=>inPoly(x,z,r)) && !(W.bridges.get(cellKey(x,z))||[]).some(s=>segDist(x,z,s.a,s.b).d<s.width));
+const onRoad=(x,z)=>(W.segs.get(cellKey(x,z))||[]).some(s=>segDist(x,z,s.a,s.b).d<s.width/2+0.8);
+
+let order=["library","school"], taskNo=0, prev=null;
+function newTask(){
+  const far=W.pois.filter(p=>p!==prev && Math.hypot(p.x-S.x,p.z-S.z)>120 && NAMES[p.type]);
+  const want=taskNo<order.length?order[taskNo]:null;
+  let pool=far.filter(p=>p.type===want); if(!pool.length) pool=far;
+  taskNo++;
+  let t;
+  if(pool.length){
+    const p=pool[Math.floor(Math.random()*pool.length)]; prev=p;
+    t={x:p.x,z:p.z,label:`Aja ${NAMES[p.type]}${p.name?": "+p.name:""}`};
+  }else{
+    const r=W.roads[Math.floor(Math.random()*W.roads.length)], q=r.pts[0];
+    t={x:q.x,z:q.z,label:"Aja merkitylle paikalle"};
+  }
+  const n=nearestRoad(t.x,t.z,true); t.x=n.x; t.z=n.z;
+  S.target=t; S.time=0; beacon.position.set(t.x,30,t.z);
+}
+
+function step(dt){
+  const road=onRoad(S.x,S.z), max=(road?MAXKMH:18)/3.6;
+  if(keys.G) S.v+=4*dt;
+  else if(keys.B) S.v-=(S.v>0?9:2)*dt;
+  else S.v-=Math.sign(S.v)*Math.min(Math.abs(S.v),1.5*dt);
+  if(S.v>max) S.v=Math.max(max,S.v-8*dt);
+  S.v=Math.max(-2,S.v);
+  const turn=(keys.L?1:0)-(keys.R?1:0);
+  S.h+=turn*dt*1.8*Math.max(-1,Math.min(1,S.v/3));
+  const nx=S.x-Math.sin(S.h)*S.v*dt, nz=S.z-Math.cos(S.h)*S.v*dt;
+  if(!blocked(nx,nz)){S.x=nx;S.z=nz}
+  else if(!blocked(nx,S.z)){S.x=nx;S.v*=0.9}
+  else if(!blocked(S.x,nz)){S.z=nz;S.v*=0.9}
+  else S.v=0;
+
+  moped.position.set(S.x,0,S.z);
+  moped.rotation.set(0,S.h,turn*Math.min(0.3,S.v/35),"YXZ");
+
+  S.time+=dt; S.msgT-=dt;
+  const dist=Math.hypot(S.target.x-S.x,S.target.z-S.z);
+  if(dist<8){
+    const pts=Math.max(20,Math.round(200-S.time));
+    S.score+=pts; S.msg=`Perillä! +${pts} p`; S.msgT=3; newTask();
+  }
+  const rel=Math.atan2(-(S.target.x-S.x),-(S.target.z-S.z))-S.h;
+  const arrows=["⬆️","↖️","⬅️","↙️","⬇️","↘️","➡️","↗️"];
+  const arrow=arrows[((Math.round(rel/(Math.PI/4))%8)+8)%8];
+  $("task").innerHTML="";
+  $("task").textContent=(S.msgT>0?S.msg+" ":"")+`${S.target.label} ${arrow} ${Math.round(dist)} m · ${S.score} p`;
+  $("speed").textContent=Math.round(Math.abs(S.v)*3.6)+" km/h";
+}
+
+function placeCamera(snap){
+  const fx=-Math.sin(S.h), fz=-Math.cos(S.h);
+  moped.visible=!S.first;
+  if(S.first){
+    camera.position.set(S.x,1.6,S.z);
+    camera.lookAt(S.x+fx*10,1.35,S.z+fz*10);
+  }else{
+    const want=new THREE.Vector3(S.x-fx*6,3.4,S.z-fz*6);
+    if(snap) camera.position.copy(want); else camera.position.lerp(want,0.12);
+    camera.lookAt(S.x+fx*4,1,S.z+fz*4);
+  }
+}
+
+function drawMap(){
+  const c=$("map").getContext("2d"), s=0.7;
+  c.setTransform(1,0,0,1,0,0); c.fillStyle="#dfe8d8"; c.fillRect(0,0,280,280);
+  c.setTransform(s,0,0,s,140-S.x*s,140-S.z*s);
+  const poly=(pts)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.z):c.moveTo(p.x,p.z))};
+  const near=pts=>pts.some(p=>Math.abs(p.x-S.x)<300&&Math.abs(p.z-S.z)<300);
+  c.fillStyle="#7fb2e0"; W.waters.forEach(r=>{poly(r);c.fill()});
+  for(const r of W.roads) if(near(r.pts)){poly(r.pts);c.strokeStyle=r.small?"#b6a98b":"#555";c.lineWidth=r.small?2:r.width;c.stroke()}
+  let dx=S.target.x-S.x,dz=S.target.z-S.z; const m=Math.max(Math.abs(dx),Math.abs(dz))*s;
+  if(m>125){dx*=125/m;dz*=125/m}
+  c.fillStyle="#ffb703";c.strokeStyle="#000";c.lineWidth=2;c.beginPath();c.arc(S.x+dx,S.z+dz,11,0,7);c.fill();c.stroke();
+  c.setTransform(1,0,0,1,140,140); c.rotate(-S.h);
+  c.fillStyle="#d00000"; c.beginPath(); c.moveTo(0,-14); c.lineTo(9,10); c.lineTo(-9,10); c.fill();
+}
+
+let last=0,mapT=0;
+function loop(t){
+  if(!running) return;
+  const dt=Math.min(0.05,(t-last)/1000||0); last=t;
+  step(dt); placeCamera();
+  mapT+=dt; if(mapT>0.1){drawMap();mapT=0}
+  renderer.render(scene,camera);
+  requestAnimationFrame(loop);
+}
+
+function start(){
+  if(!renderer){
+    renderer=new THREE.WebGLRenderer({antialias:true});
+    renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+    document.body.prepend(renderer.domElement);
+    camera=new THREE.PerspectiveCamera(70,1,0.1,900);
+    addEventListener("resize",resize);
+  }
+  resize();
+  const n=nearestRoad(0,0,false)||nearestRoad(0,0,true);
+  Object.assign(S,{x:n.x,z:n.z,h:n.h,v:0,score:0,msgT:0}); taskNo=0; prev=null;
+  newTask(); $("menu").style.display="none";
+  for(const id of ["task","speed","map","cam","home","bL","bR","bG","bB"]) $(id).hidden=false;
+  placeCamera(true); running=true; last=performance.now(); requestAnimationFrame(loop);
+}
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+
+document.querySelectorAll("[data-place]").forEach(b=>b.onclick=async()=>{
+  const all=document.querySelectorAll("[data-place]");
+  all.forEach(x=>x.disabled=true); $("status").textContent="Ladataan karttaa… (voi kestää minuutin)";
+  try{ build(await load(b.dataset.place)); start(); $("status").textContent="Valitse alue ja mopon väri"; }
+  catch(e){ console.error(e); $("status").textContent="Lataus ei onnistunut: "+e.message+". Yritä hetken päästä uudelleen."; }
+  all.forEach(x=>x.disabled=false);
+});
+for(const [id,k] of [["bL","L"],["bR","R"],["bG","G"],["bB","B"]]){
+  const el=$(id);
+  el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);keys[k]=true};
+  el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>keys[k]=false;
+}
+const KEYMAP={ArrowLeft:"L",ArrowRight:"R",ArrowUp:"G",ArrowDown:"B"};
+addEventListener("keydown",e=>{if(KEYMAP[e.key]) keys[KEYMAP[e.key]]=true});
+addEventListener("keyup",e=>{if(KEYMAP[e.key]) keys[KEYMAP[e.key]]=false});
+$("cam").onclick=()=>{S.first=!S.first;placeCamera(true)};
+$("home").onclick=()=>{running=false;$("menu").style.display="flex";for(const id of ["task","speed","map","cam","home","bL","bR","bG","bB"]) $(id).hidden=true};
+</script>
+</body>
+</html>
