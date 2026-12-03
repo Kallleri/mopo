@@ -18,6 +18,11 @@ button{font:600 18px system-ui;color:#fff;background:#2b6f9e;border:0;border-rad
 #bL{left:12px}#bR{left:100px}#bB{right:100px}#bG{right:12px;background:#1f8a4cdd}
 #cam,#home{position:fixed;right:8px;top:calc(156px + env(safe-area-inset-top));font-size:14px;padding:8px 12px;background:#0008}
 #home{top:calc(198px + env(safe-area-inset-top))}
+#street{left:50%;transform:translateX(-50%);bottom:calc(162px + env(safe-area-inset-bottom));background:#1d4e89e6;font-weight:600;white-space:nowrap}
+#big{position:fixed;inset:0;z-index:4;background:#dfe8d8}
+#big[hidden]{display:none}
+#bigbar{position:fixed;left:0;right:0;bottom:0;background:#000c;padding:10px 10px calc(18px + env(safe-area-inset-bottom));font-size:13px;text-align:center}
+#bigbar button{padding:8px 14px;margin:6px 4px 0}
 #credit{position:fixed;bottom:2px;left:50%;transform:translateX(-50%);font-size:10px;color:#fff;text-shadow:0 0 3px #000;white-space:nowrap}
 #credit a{color:#fff}
 </style>
@@ -34,6 +39,8 @@ button{font:600 18px system-ui;color:#fff;background:#2b6f9e;border:0;border-rad
 </div>
 <div id="task" class="hud" hidden></div>
 <div id="speed" class="hud" hidden></div>
+<div id="street" class="hud" hidden></div>
+<div id="big" hidden><canvas id="bigc"></canvas><div id="bigbar">Vedä siirtääksesi · napauta paikkaa aloittaaksesi sieltä <button id="zin">+</button><button id="zout">−</button><button id="bclose">Sulje</button></div></div>
 <canvas id="map" width="280" height="280" hidden></canvas>
 <button id="cam" hidden>Kamera</button><button id="home" hidden>Valikko</button>
 <button class="ctl" id="bL" hidden>◀</button><button class="ctl" id="bR" hidden>▶</button>
@@ -64,7 +71,7 @@ async function overpass(q){
         const why=text.replace(/<\?xml[^>]*>|<!DOCTYPE[^>]*>|<style[\s\S]*?<\/style>|<[^>]+>/g," ").replace(/\s+/g," ").trim();
         throw new Error("HTTP "+r.status+": "+(why.match(/(runtime error|Error).{0,100}/i)||[why.slice(0,100)])[0]);
       });
-      const j=await Promise.race([req,new Promise((_,no)=>t=setTimeout(()=>no(new Error("aikakatkaisu")),40000))]);
+      const j=await Promise.race([req,new Promise((_,no)=>t=setTimeout(()=>no(new Error("aikakatkaisu")),75000))]);
       if(j.remark && /error/i.test(j.remark)) throw new Error(j.remark);
       return j.elements;
     }catch(e){errs.push(new URL(url).host+" – "+e.message)}finally{clearTimeout(t)}
@@ -74,15 +81,23 @@ async function overpass(q){
 
 function query(p){
   const a=`(around:${p.radius},${p.lat},${p.lon})`;
-  return `[out:json][timeout:35];(way["highway"]${a};way["building"]${a};way["natural"="water"]${a};nwr["amenity"~"^(library|school|fuel|pharmacy|cafe|fast_food)$"]${a};nwr["shop"="supermarket"]${a};);out body center geom;`;
+  const f=['way["highway"]','wr["building"]','wr["natural"~"^(water|wood|scrub)$"]','wr["landuse"~"^(forest|farmland|meadow|grass|recreation_ground|cemetery)$"]',
+    'wr["leisure"~"^(park|pitch|garden|playground)$"]','way["railway"="rail"]','nwr["amenity"]["name"]','nwr["amenity"~"^(library|school|fuel|pharmacy|cafe|fast_food|parking)$"]',
+    'nwr["shop"]["name"]','nwr["shop"="supermarket"]'];
+  return `[out:json][timeout:60];(${f.map(x=>x+a+";").join("")});out body geom;`;
 }
 let lastData=null;
 async function load(key){
-  const p={...PLACES[key]}, ck="https://cache.local/mopo-v1-"+key;
+  const p={...PLACES[key]}, ck="https://cache.local/mopo-v2-"+key;
+  let old=null;
   // 1) pelin viereen tallennettu karttatiedosto, esim. palokka.json
   try{
     const r=await fetch(key+".json");
-    if(r.ok){const j=await r.json(); if(j.elements&&j.elements.length) return {p,lat:j.lat||p.lat,lon:j.lon||p.lon,elements:j.elements};}
+    if(r.ok){const j=await r.json(); if(j.elements&&j.elements.length){
+      const d={p,lat:j.lat||p.lat,lon:j.lon||p.lon,elements:j.elements};
+      const uusi=j.v===2||j.elements.some(e=>e.tags&&(e.tags.landuse==="forest"||e.tags.natural==="wood"));
+      if(uusi) return d; old={...d,vanha:true}; // vanha suppea tiedosto: käytetään vain, jos palvelin ei vastaa
+    }}
   }catch(e){}
   try{const c=await caches.open("mopo"), hit=await c.match(ck); if(hit) return {p,...await hit.json()};}catch(e){}
   if(p.find){
@@ -91,7 +106,8 @@ async function load(key){
       if(n[0] && n[0].lat){p.lat=n[0].lat;p.lon=n[0].lon}
     }catch(e){}
   }
-  const elements=await overpass(query(p));
+  let elements;
+  try{ elements=await overpass(query(p)); }catch(e){ if(old) return old; throw e; }
   const data={elements,lat:p.lat,lon:p.lon};
   try{const c=await caches.open("mopo"); await c.put(ck,new Response(JSON.stringify(data)));}catch(e){}
   return {p,...data};
@@ -133,67 +149,210 @@ function flat(pts,y,out){
     for(const i of f) out.push(v[i].x,y,v[i].y);
 }
 
+const AREA={water:[0x3b7fc4,0.05],forest:[0x4f7a3c,0.03],field:[0xc8bd72,0.02],green:[0x8cc063,0.025],pitch:[0xb9774f,0.035],parking:[0x7d7f84,0.04]};
+function areaKind(t){
+  if(t.natural==="water") return "water";
+  if(t.natural==="wood"||t.natural==="scrub"||t.landuse==="forest") return "forest";
+  if(t.landuse==="farmland"||t.landuse==="meadow") return "field";
+  if(t.leisure==="pitch") return "pitch";
+  if(t.amenity==="parking") return "parking";
+  if(t.leisure||t.landuse) return "green";
+}
+// yhdistää monialueen osaviivat suljetuiksi renkaiksi
+function rings(lines){
+  const out=[], left=lines.filter(l=>l.length>1).map(l=>l.slice());
+  const same=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)<0.1;
+  while(left.length){
+    let r=left.pop(), grew=true;
+    while(!same(r[0],r[r.length-1])&&grew){
+      grew=false;
+      for(let i=0;i<left.length;i++){
+        const l=left[i], end=r[r.length-1];
+        if(same(end,l[0])) r=r.concat(l.slice(1));
+        else if(same(end,l[l.length-1])) r=r.concat(l.slice(0,-1).reverse());
+        else continue;
+        left.splice(i,1); grew=true; break;
+      }
+    }
+    if(r.length>3&&same(r[0],r[r.length-1])) out.push(r.slice(0,-1));
+  }
+  return out;
+}
+const inArea=(x,z,a)=>inPoly(x,z,a.outer)&&!a.holes.some(h=>inPoly(x,z,h));
+function areaMesh(a,y,out){
+  const V=p=>new THREE.Vector2(p.x,p.z);
+  const o=a.outer.map(V), h=a.holes.map(r=>r.map(V)), all=o.concat(...h);
+  for(const f of THREE.ShapeUtils.triangulateShape(o,h)) for(const i of f) out.push(all[i].x,y,all[i].y);
+}
+function label(text,bg,height){
+  const c=document.createElement("canvas"), g=c.getContext("2d"), font="bold 44px system-ui";
+  g.font=font; c.width=Math.ceil(g.measureText(text).width)+32; c.height=64;
+  g.fillStyle=bg; g.fillRect(0,0,c.width,64); g.fillStyle="#fff"; g.font=font; g.textBaseline="middle"; g.fillText(text,16,34);
+  const tx=new THREE.CanvasTexture(c); tx.minFilter=THREE.LinearFilter;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx}));
+  sp.scale.set(height*c.width/64,height,1); return sp;
+}
+function windowTexture(){
+  const c=document.createElement("canvas"); c.width=c.height=64; const g=c.getContext("2d");
+  g.fillStyle="#fff"; g.fillRect(0,0,64,64);
+  g.fillStyle="#44586b"; g.fillRect(18,18,28,26);
+  g.fillStyle="#fff"; g.fillRect(31,18,2,26);
+  g.fillStyle="#bbb"; g.fillRect(0,61,64,3);
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
+}
+function buildingStyle(t,id){
+  const k=t.building, pick=a=>a[Math.abs(id)%a.length];
+  if(/^(house|detached|semidetached_house|terrace|bungalow)$/.test(k)) return {h:3.6,wall:pick([0xe8d9a8,0xa8473a,0xe9e6df,0x9fb0b8,0xc98f55]),roof:pick([0x4a4a4e,0x7a2e26,0x333336]),pitched:true};
+  if(/^(garage|garages|shed|carport|hut)$/.test(k)) return {h:2.6,wall:pick([0x8d6b55,0x9a9a94]),roof:0x3c3c40,pitched:true,plain:true};
+  if(k==="apartments") return {h:9,wall:pick([0xd8cbb4,0xb9654a,0xdfdcd4]),roof:0x55555a};
+  if(/^(retail|commercial|supermarket|industrial|warehouse)$/.test(k)||t.shop) return {h:5.5,wall:pick([0xc9ccd1,0xb04a3c,0xe3e0d8]),roof:0x66686c};
+  if(/^(school|kindergarten|public|civic|church)$/.test(k)||t.amenity) return {h:7,wall:pick([0xb5654d,0xd9b36c]),roof:0x4c4c50};
+  return {h:4,wall:pick([0xd9c7a7,0xb5654d,0xe6e2da]),roof:0x6d6a6a,pitched:true};
+}
+
 function build(d){
   const kx=111320*Math.cos(d.lat*Math.PI/180), kz=110540;
   const P=g=>({x:(g.lon-d.lon)*kx,z:-(g.lat-d.lat)*kz});
-  W={p:d.p,roads:[],segs:new Map(),walls:new Map(),waters:[],bridges:new Map(),pois:[],buildings:[]};
-  const road=[],path=[],water=[],walls=[[],[],[]],roofs=[];
+  W={p:d.p,roads:[],segs:new Map(),walls:new Map(),waters:[],bridges:new Map(),pois:[],areas:[],labels:[],names:new Map()};
+  const road=[],path=[],rail=[], areas={}, walls=new Map(), roofs=new Map(), forests=[];
+  const bucket=(m,k)=>m.get(k)||m.set(k,{p:[],uv:[]}).get(k);
   for(const e of d.elements){
     const t=e.tags||{};
+    const pts=e.geometry?e.geometry.filter(Boolean).map(P):[];
+    let outer=[], holes=[];
+    if(e.type==="relation"&&e.members){
+      const lines=role=>e.members.filter(m=>m.geometry&&(m.role||"outer")===role).map(m=>m.geometry.filter(Boolean).map(P));
+      outer=rings(lines("outer")); holes=rings(lines("inner"));
+    } else if(pts.length>3&&Math.hypot(pts[0].x-pts[pts.length-1].x,pts[0].z-pts[pts.length-1].z)<0.1) outer=[pts.slice(0,-1)];
+
     if(t.amenity||t.shop){
-      const c=e.center||(e.lat!==undefined?e:e.geometry&&e.geometry[0]);
-      if(c) W.pois.push({...P(c),type:t.amenity||t.shop,name:t.name||""});
+      const all=e.lat!==undefined?[P(e)]:pts.length?pts:outer[0]||[];
+      if(all.length&&(t.name||NAMES[t.amenity||t.shop])){
+        const c={x:all.reduce((a,p)=>a+p.x,0)/all.length,z:all.reduce((a,p)=>a+p.z,0)/all.length};
+        W.pois.push({...c,type:t.shop==="supermarket"?"supermarket":t.amenity||t.shop,name:t.name||""});
+      }
     }
-    if(!e.geometry) continue;
-    const pts=e.geometry.map(P);
-    if(t.highway && !["proposed","construction","steps","corridor","platform"].includes(t.highway) && t.area!=="yes"){
+    if(t.highway){
+      if(["proposed","construction","steps","corridor","platform"].includes(t.highway)||t.area==="yes"||pts.length<2) continue;
       const small=/footway|path|cycleway|pedestrian|track|bridleway/.test(t.highway);
-      const width=small?3:/primary|trunk|motorway/.test(t.highway)?10:/secondary|tertiary/.test(t.highway)?8:6;
-      const out=small?path:road, y=small?0.06:0.1+width*0.002;
-      W.roads.push({pts,width,small});
-      for(let i=1;i<pts.length;i++){
-        const a=pts[i-1],b=pts[i],l=Math.hypot(b.x-a.x,b.z-a.z); if(!l) continue;
-        const nx=-(b.z-a.z)/l*width/2,nz=(b.x-a.x)/l*width/2;
-        const ex=(b.x-a.x)/l*width*0.3,ez=(b.z-a.z)/l*width*0.3;
-        const q=[[a.x+nx-ex,a.z+nz-ez],[a.x-nx-ex,a.z-nz-ez],[b.x+nx+ex,b.z+nz+ez],[b.x-nx+ex,b.z-nz+ez]];
-        for(const i2 of [0,1,2,2,1,3]) out.push(q[i2][0],y,q[i2][1]);
-        const s={a,b,width,small};
+      const width=small?2.6:/primary|trunk|motorway/.test(t.highway)?10:/secondary|tertiary/.test(t.highway)?8:t.highway==="service"?4:6;
+      const out=small?path:road, y=small?0.07:0.1+width*0.002;
+      W.roads.push({pts,width,small,name:t.name||""});
+      if(t.name&&!small) (W.names.get(t.name)||W.names.set(t.name,[]).get(t.name)).push(pts);
+      ribbon(pts,width,y,out,(a,b)=>{
+        const s={a,b,width,small,name:t.name||t.ref||""};
         const box=[Math.min(a.x,b.x)-width,Math.min(a.z,b.z)-width,Math.max(a.x,b.x)+width,Math.max(a.z,b.z)+width];
         addToGrid(W.segs,s,...box);
         if(t.bridge||t.tunnel) addToGrid(W.bridges,s,...box);
+      });
+    } else if(t.railway==="rail"){ ribbon(pts,2.2,0.12,rail,()=>{}); }
+    else if(t.building){
+      const st=buildingStyle(t,e.id||0);
+      const h=parseFloat(t.height)||(t["building:levels"]?parseFloat(t["building:levels"])*3:st.h);
+      for(const ring of outer){
+        const wb=bucket(walls,st.wall+(st.plain?"p":"w"));
+        let area=0;
+        for(let i=0;i<ring.length;i++){
+          const a=ring[i],b=ring[(i+1)%ring.length], u=Math.max(1,Math.round(Math.hypot(b.x-a.x,b.z-a.z)/3)), v=Math.max(1,Math.round(h/3));
+          area+=a.x*b.z-b.x*a.z;
+          wb.p.push(a.x,0,a.z,b.x,0,b.z,a.x,h,a.z,a.x,h,a.z,b.x,0,b.z,b.x,h,b.z);
+          wb.uv.push(0,0,u,0,0,v,0,v,u,0,u,v);
+        }
+        const rb=bucket(roofs,st.roof);
+        if(st.pitched&&Math.abs(area)/2<350&&ring.length===4){
+          // harjakatto: harja pidemmän sivun suuntaan
+          const len=i=>Math.hypot(ring[(i+1)%4].x-ring[i].x,ring[(i+1)%4].z-ring[i].z);
+          const o=len(0)+len(2)>len(1)+len(3)?1:0, q=[0,1,2,3].map(i=>ring[(i+o)%4]);
+          const mid=(a,b)=>({x:(a.x+b.x)/2,z:(a.z+b.z)/2}), r1=mid(q[0],q[1]), r2=mid(q[2],q[3]), top=h+Math.min(2.4,Math.hypot(q[1].x-q[0].x,q[1].z-q[0].z)*0.28);
+          const V=(p,y)=>rb.p.push(p.x,y,p.z);
+          V(q[1],h);V(q[2],h);V(r1,top); V(r1,top);V(q[2],h);V(r2,top);
+          V(q[3],h);V(q[0],h);V(r2,top); V(r2,top);V(q[0],h);V(r1,top);
+          V(q[0],h);V(q[1],h);V(r1,top); V(q[2],h);V(q[3],h);V(r2,top);
+        } else flat(ring,h,rb.p);
+        const xs=ring.map(p=>p.x),zs=ring.map(p=>p.z);
+        addToGrid(W.walls,ring,Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs));
       }
-    } else if(pts.length>3 && t.building){
-      const h=parseFloat(t.height)||(parseFloat(t["building:levels"])||2)*3;
-      const c=Math.abs(e.id||0)%3;
-      for(let i=1;i<pts.length;i++){
-        const a=pts[i-1],b=pts[i];
-        walls[c].push(a.x,0,a.z,b.x,0,b.z,a.x,h,a.z,a.x,h,a.z,b.x,0,b.z,b.x,h,b.z);
+    } else {
+      const kind=areaKind(t); if(!kind) continue;
+      for(const o of outer){
+        const a={kind,outer:o,holes:holes.filter(h=>inPoly(h[0].x,h[0].z,o))};
+        W.areas.push(a); areaMesh(a,AREA[kind][1],areas[kind]||(areas[kind]=[]));
+        if(kind==="water") W.waters.push(a);
+        if(kind==="forest") forests.push(a);
       }
-      const ring=pts.slice(0,-1);
-      flat(ring,h,roofs); W.buildings.push(ring);
-      const xs=ring.map(p=>p.x),zs=ring.map(p=>p.z);
-      addToGrid(W.walls,ring,Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs));
-    } else if(pts.length>3 && t.natural==="water"){
-      const ring=pts.slice(0,-1); flat(ring,0.03,water); W.waters.push(ring);
     }
   }
   if(!W.roads.length) throw new Error("Alueelta ei saatu teitä");
 
   scene=new THREE.Scene();
   scene.background=new THREE.Color(0x9fd0f5);
-  scene.fog=new THREE.Fog(0x9fd0f5,150,600);
+  scene.fog=new THREE.Fog(0x9fd0f5,180,650);
   scene.add(new THREE.HemisphereLight(0xffffff,0x556644,0.85));
   const sun=new THREE.DirectionalLight(0xffffff,0.45); sun.position.set(1,2,0.5); scene.add(sun);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(8000,8000),new THREE.MeshLambertMaterial({color:0x79a85a}));
-  ground.rotation.x=-Math.PI/2; scene.add(ground);
-  scene.add(meshFrom(water,0x3b7fc4),meshFrom(path,0xc9bda3),meshFrom(road,0x55575c));
-  [0xd9c7a7,0xb5654d,0xe6e2da].forEach((col,i)=>scene.add(meshFrom(walls[i],col)));
-  scene.add(meshFrom(roofs,0x6d6a6a));
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(8000,8000),new THREE.MeshLambertMaterial({color:0x86a862}));
+  ground.rotation.x=-Math.PI/2; ground.position.y=-0.05; scene.add(ground);
+  for(const k in areas) scene.add(meshFrom(areas[k],AREA[k][0]));
+  scene.add(meshFrom(path,0xcbbfa4),meshFrom(road,0x55575c),meshFrom(rail,0x6b4f3a));
+  const win=windowTexture();
+  for(const [k,b] of walls){
+    const m=meshFrom(b.p,parseInt(k));
+    if(k.endsWith("w")){m.geometry.setAttribute("uv",new THREE.Float32BufferAttribute(b.uv,2)); m.material.map=win;}
+    scene.add(m);
+  }
+  for(const [col,b] of roofs) scene.add(meshFrom(b.p,col));
+  plantTrees(forests);
+  addLabels();
 
   moped=makeMoped($("color").value); scene.add(moped);
   beacon=new THREE.Mesh(new THREE.CylinderGeometry(4,4,60,16,1,true),
     new THREE.MeshBasicMaterial({color:0xffd60a,transparent:true,opacity:0.45,side:THREE.DoubleSide,fog:false}));
   scene.add(beacon);
+}
+function ribbon(pts,width,y,out,onSeg){
+  for(let i=1;i<pts.length;i++){
+    const a=pts[i-1],b=pts[i],l=Math.hypot(b.x-a.x,b.z-a.z); if(!l) continue;
+    const nx=-(b.z-a.z)/l*width/2,nz=(b.x-a.x)/l*width/2;
+    const ex=(b.x-a.x)/l*width*0.3,ez=(b.z-a.z)/l*width*0.3;
+    const q=[[a.x+nx-ex,a.z+nz-ez],[a.x-nx-ex,a.z-nz-ez],[b.x+nx+ex,b.z+nz+ez],[b.x-nx+ex,b.z-nz+ez]];
+    for(const j of [0,1,2,2,1,3]) out.push(q[j][0],y,q[j][1]);
+    onSeg(a,b);
+  }
+}
+function plantTrees(forests){
+  const spots=[], R=W.p.radius+150;
+  let seed=1; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(const a of forests){
+    const xs=a.outer.map(p=>p.x),zs=a.outer.map(p=>p.z);
+    for(let x=Math.max(-R,Math.min(...xs));x<Math.min(R,Math.max(...xs));x+=11)
+      for(let z=Math.max(-R,Math.min(...zs));z<Math.min(R,Math.max(...zs));z+=11){
+        const px=x+rnd()*8-4, pz=z+rnd()*8-4;
+        if(inArea(px,pz,a)&&!(W.segs.get(cellKey(px,pz))||[]).some(s=>segDist(px,pz,s.a,s.b).d<s.width/2+2.5)&&!(W.walls.get(cellKey(px,pz))||[]).some(r=>inPoly(px,pz,r)))
+          spots.push({x:px,z:pz,s:0.7+rnd()*0.7});
+      }
+  }
+  // enintään 9000 puuta, harvennus tasaisesti
+  const step=Math.max(1,spots.length/9000), n=Math.floor(spots.length/step);
+  if(!n) return;
+  const crown=new THREE.ConeGeometry(2.2,7,6); crown.translate(0,5.5,0);
+  const trunk=new THREE.CylinderGeometry(0.25,0.3,2.2,5); trunk.translate(0,1.1,0);
+  const m=new THREE.Object3D();
+  for(const [geo,col] of [[crown,0x2f5d32],[trunk,0x6a4a33]]){
+    const mesh=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({color:col}),n);
+    for(let i=0;i<n;i++){const t=spots[Math.floor(i*step)]; m.position.set(t.x,0,t.z); m.scale.setScalar(t.s); m.updateMatrix(); mesh.setMatrixAt(i,m.matrix);}
+    mesh.frustumCulled=false; scene.add(mesh);
+  }
+}
+function addLabels(){
+  const add=(text,bg,x,y,z,h,range)=>{const s=label(text,bg,h); s.position.set(x,y,z); s.visible=false; scene.add(s); W.labels.push({s,x,z,range})};
+  for(const p of W.pois) if(p.name&&p.type!=="parking") add(p.name,"#8a3b12",p.x,10,p.z,1.6,130);
+  for(const [name,lines] of W.names){
+    const placed=[];
+    for(const pts of lines) for(let i=1;i<pts.length;i++){
+      const x=(pts[i-1].x+pts[i].x)/2, z=(pts[i-1].z+pts[i].z)/2;
+      if(placed.some(q=>Math.hypot(q.x-x,q.z-z)<180)) continue;
+      placed.push({x,z}); add(name,"#1d4e89",x,4.2,z,0.9,75);
+    }
+  }
 }
 
 function makeMoped(color){
@@ -228,7 +387,7 @@ function nearestRoad(x,z,includeSmall){
 }
 const blocked=(x,z)=>
   (W.walls.get(cellKey(x,z))||[]).some(r=>inPoly(x,z,r)) ||
-  (W.waters.some(r=>inPoly(x,z,r)) && !(W.bridges.get(cellKey(x,z))||[]).some(s=>segDist(x,z,s.a,s.b).d<s.width));
+  (W.waters.some(a=>inArea(x,z,a)) && !(W.bridges.get(cellKey(x,z))||[]).some(s=>segDist(x,z,s.a,s.b).d<s.width));
 const onRoad=(x,z)=>(W.segs.get(cellKey(x,z))||[]).some(s=>segDist(x,z,s.a,s.b).d<s.width/2+0.8);
 
 let order=["library","school"], taskNo=0, prev=null;
@@ -276,7 +435,9 @@ function step(dt){
   const rel=Math.atan2(-(S.target.x-S.x),-(S.target.z-S.z))-S.h;
   const arrows=["⬆️","↖️","⬅️","↙️","⬇️","↘️","➡️","↗️"];
   const arrow=arrows[((Math.round(rel/(Math.PI/4))%8)+8)%8];
-  $("task").innerHTML="";
+  const here=(W.segs.get(cellKey(S.x,S.z))||[]).map(s=>({n:s.name,d:segDist(S.x,S.z,s.a,s.b).d,w:s.width})).filter(s=>s.n&&s.d<s.w/2+3).sort((a,b)=>a.d-b.d)[0];
+  $("street").textContent=here?here.n:""; $("street").hidden=!here;
+  for(const l of W.labels){const d=Math.hypot(l.x-S.x,l.z-S.z); l.s.visible=d<l.range&&d>7;}
   $("task").textContent=(S.msgT>0?S.msg+" ":"")+`${S.target.label} ${arrow} ${Math.round(dist)} m · ${S.score} p`;
   $("speed").textContent=Math.round(Math.abs(S.v)*3.6)+" km/h";
 }
@@ -294,20 +455,66 @@ function placeCamera(snap){
   }
 }
 
+function paint(c,s,cx,cz,wpx,hpx,names){
+  c.setTransform(1,0,0,1,0,0); c.fillStyle="#dfe8d8"; c.fillRect(0,0,wpx,hpx);
+  c.setTransform(s,0,0,s,wpx/2-cx*s,hpx/2-cz*s);
+  const poly=(pts,close)=>{pts.forEach((p,i)=>i?c.lineTo(p.x,p.z):c.moveTo(p.x,p.z)); if(close)c.closePath()};
+  const col={water:"#7fb2e0",forest:"#a9cc96",field:"#e6dea4",green:"#c2e0a4",pitch:"#d9ab8c",parking:"#c4c4c8"};
+  for(const a of W.areas){c.beginPath(); poly(a.outer,true); a.holes.forEach(h=>poly(h,true)); c.fillStyle=col[a.kind]; c.fill("evenodd")}
+  c.fillStyle="#b9a68f"; const seen=new Set();
+  for(const list of W.walls.values()) for(const r of list) if(!seen.has(r)){seen.add(r); c.beginPath(); poly(r,true); c.fill()}
+  for(const r of W.roads){c.beginPath(); poly(r.pts); c.strokeStyle=r.small?"#a2916c":"#555"; c.lineWidth=r.small?1.5:r.width; c.stroke()}
+  if(!names) return;
+  c.setTransform(1,0,0,1,0,0); c.textAlign="center"; c.textBaseline="middle";
+  const used=[], text=(t,x,z,color)=>{
+    const px=wpx/2+(x-cx)*s, py=hpx/2+(z-cz)*s, w=c.measureText(t).width/2;
+    if(px<0||py<0||px>wpx||py>hpx||used.some(u=>Math.abs(u.x-px)<u.w+w&&Math.abs(u.y-py)<24)) return;
+    used.push({x:px,y:py,w}); c.strokeStyle="#fff"; c.lineWidth=5; c.strokeText(t,px,py); c.fillStyle=color; c.fillText(t,px,py);
+  };
+  c.font="bold 22px system-ui";
+  for(const p of W.pois) if(p.name&&p.type!=="parking") text(p.name,p.x,p.z,"#8a3b12");
+  for(const [n,lines] of W.names){const l=lines[0], p=l[Math.floor(l.length/2)]; text(n,p.x,p.z,"#123a66")}
+}
 function drawMap(){
   const c=$("map").getContext("2d"), s=0.7;
-  c.setTransform(1,0,0,1,0,0); c.fillStyle="#dfe8d8"; c.fillRect(0,0,280,280);
-  c.setTransform(s,0,0,s,140-S.x*s,140-S.z*s);
-  const poly=(pts)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.z):c.moveTo(p.x,p.z))};
-  const near=pts=>pts.some(p=>Math.abs(p.x-S.x)<300&&Math.abs(p.z-S.z)<300);
-  c.fillStyle="#7fb2e0"; W.waters.forEach(r=>{poly(r);c.fill()});
-  for(const r of W.roads) if(near(r.pts)){poly(r.pts);c.strokeStyle=r.small?"#b6a98b":"#555";c.lineWidth=r.small?2:r.width;c.stroke()}
+  paint(c,s,S.x,S.z,280,280,false);
   let dx=S.target.x-S.x,dz=S.target.z-S.z; const m=Math.max(Math.abs(dx),Math.abs(dz))*s;
   if(m>125){dx*=125/m;dz*=125/m}
-  c.fillStyle="#ffb703";c.strokeStyle="#000";c.lineWidth=2;c.beginPath();c.arc(S.x+dx,S.z+dz,11,0,7);c.fill();c.stroke();
+  c.setTransform(s,0,0,s,140,140);
+  c.fillStyle="#ffb703";c.strokeStyle="#000";c.lineWidth=2;c.beginPath();c.arc(dx,dz,11,0,7);c.fill();c.stroke();
   c.setTransform(1,0,0,1,140,140); c.rotate(-S.h);
   c.fillStyle="#d00000"; c.beginPath(); c.moveTo(0,-14); c.lineTo(9,10); c.lineTo(-9,10); c.fill();
 }
+
+/* ---------- iso kartta ---------- */
+const M={x:0,z:0,s:1,drag:null};
+function drawBig(){
+  const cv=$("bigc"), c=cv.getContext("2d");
+  cv.width=innerWidth*2; cv.height=innerHeight*2; cv.style.width=innerWidth+"px"; cv.style.height=innerHeight+"px";
+  paint(c,M.s,M.x,M.z,cv.width,cv.height,true);
+  const dot=(p,col)=>{c.beginPath(); c.arc(cv.width/2+(p.x-M.x)*M.s,cv.height/2+(p.z-M.z)*M.s,14,0,7); c.fillStyle=col; c.fill(); c.lineWidth=3; c.strokeStyle="#000"; c.stroke()};
+  dot(S.target,"#ffb703"); dot(S,"#d00000");
+}
+$("map").style.pointerEvents="auto";
+$("map").onclick=()=>{running=false; for(const k in keys) keys[k]=false; Object.assign(M,{x:S.x,z:S.z,s:1}); $("big").hidden=false; drawBig()};
+function closeBig(){ $("big").hidden=true; running=true; last=performance.now(); drawMap(); requestAnimationFrame(loop); }
+$("bclose").onclick=closeBig;
+$("zin").onclick=()=>{M.s=Math.min(4,M.s*1.5);drawBig()};
+$("zout").onclick=()=>{M.s=Math.max(0.3,M.s/1.5);drawBig()};
+$("bigc").onpointerdown=e=>{M.drag={px:e.clientX,py:e.clientY,x:M.x,z:M.z,moved:false}; $("bigc").setPointerCapture(e.pointerId)};
+$("bigc").onpointermove=e=>{
+  const d=M.drag; if(!d) return;
+  const dx=e.clientX-d.px, dy=e.clientY-d.py;
+  if(Math.hypot(dx,dy)>8) d.moved=true;
+  if(d.moved){M.x=d.x-dx*2/M.s; M.z=d.z-dy*2/M.s; drawBig()}
+};
+$("bigc").onpointerup=e=>{
+  const d=M.drag; M.drag=null; if(!d||d.moved) return;
+  const n=nearestRoad(M.x+(e.clientX-innerWidth/2)*2/M.s, M.z+(e.clientY-innerHeight/2)*2/M.s, true);
+  Object.assign(S,{x:n.x,z:n.z,h:n.h,v:0});
+  try{localStorage.setItem("mopo-start-"+W.p.name,JSON.stringify([n.x,n.z,n.h]))}catch(e){}
+  placeCamera(true); closeBig(); step(0);
+};
 
 let last=0,mapT=0;
 function loop(t){
@@ -328,7 +535,8 @@ function start(){
     addEventListener("resize",resize);
   }
   resize();
-  const n=nearestRoad(0,0,false)||nearestRoad(0,0,true);
+  let n=nearestRoad(0,0,false)||nearestRoad(0,0,true);
+  try{const a=JSON.parse(localStorage.getItem("mopo-start-"+W.p.name)); if(a) n={x:a[0],z:a[1],h:a[2]};}catch(e){}
   Object.assign(S,{x:n.x,z:n.z,h:n.h,v:0,score:0,msgT:0}); taskNo=0; prev=null;
   newTask(); $("menu").style.display="none";
   for(const id of ["task","speed","map","cam","home","bL","bR","bG","bB"]) $(id).hidden=false;
@@ -341,7 +549,7 @@ document.querySelectorAll("[data-place]").forEach(b=>b.onclick=async()=>{
   all.forEach(x=>x.disabled=true); $("status").textContent="Ladataan karttaa… (voi kestää minuutin)";
   $("help").textContent="";
   const key=b.dataset.place;
-  try{ const d=await load(key); build(d); lastData={key,json:JSON.stringify({lat:d.lat,lon:d.lon,elements:d.elements})}; $("save").hidden=false; start(); $("status").textContent="Valitse alue ja mopon väri"; }
+  try{ const d=await load(key); build(d); lastData={key,json:JSON.stringify({v:d.vanha?1:2,lat:d.lat,lon:d.lon,elements:d.elements})}; $("save").hidden=false; start(); $("status").textContent="Valitse alue ja mopon väri"; }
   catch(e){ console.error(e); $("status").textContent="Lataus ei onnistunut: "+e.message+". Yritä hetken päästä uudelleen.";
     const link=document.createElement("a"); link.style.color="#ffd60a"; link.target="_blank";
     link.href=SERVERS[0]+"?data="+encodeURIComponent(query(PLACES[key])); link.textContent="Hae karttadata suoraan selaimella";
@@ -361,7 +569,7 @@ $("save").onclick=()=>{
   a.download=lastData.key+".json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 $("cam").onclick=()=>{S.first=!S.first;placeCamera(true)};
-$("home").onclick=()=>{running=false;$("menu").style.display="flex";for(const id of ["task","speed","map","cam","home","bL","bR","bG","bB"]) $(id).hidden=true};
+$("home").onclick=()=>{running=false;$("street").hidden=true;$("menu").style.display="flex";for(const id of ["task","speed","map","cam","home","bL","bR","bG","bB"]) $(id).hidden=true};
 </script>
 </body>
 </html>
