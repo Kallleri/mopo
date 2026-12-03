@@ -29,6 +29,8 @@ button{font:600 18px system-ui;color:#fff;background:#2b6f9e;border:0;border-rad
   <input type="color" id="color" value="#d62828" aria-label="Mopon väri">
   <button data-place="palokka">Palokka, Jyväskylä</button>
   <button data-place="london">Lontoo, Westminster</button>
+  <div id="help" style="font-size:14px;max-width:340px;overflow-wrap:anywhere"></div>
+  <button id="save" hidden>Tallenna karttatiedosto</button>
 </div>
 <div id="task" class="hud" hidden></div>
 <div id="speed" class="hud" hidden></div>
@@ -46,27 +48,42 @@ const PLACES={
   palokka:{name:"Palokka",lat:62.2920,lon:25.7210,radius:1500,left:false,find:true},
   london:{name:"Westminster",lat:51.5007,lon:-0.1300,radius:700,left:true}
 };
-const SERVERS=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+const SERVERS=["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter","https://ovp.dresel.systems/api/interpreter"];
 const MAXKMH=45;
 
 async function overpass(q){
-  let err;
+  const errs=[];
   for(const url of SERVERS){
     let t;
     try{
       // pelkkä merkkijono: esikatseluikkunat eivät pysty kopioimaan URLSearchParams- tai signal-olioita
       const req=fetch(url,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+encodeURIComponent(q)})
-        .then(r=>{if(!r.ok) throw new Error("HTTP "+r.status); return r.json()});
+        .then(async r=>{
+        const text=await r.text();
+        if(r.ok && text.trim().startsWith("{")) return JSON.parse(text);
+        const why=text.replace(/<\?xml[^>]*>|<!DOCTYPE[^>]*>|<style[\s\S]*?<\/style>|<[^>]+>/g," ").replace(/\s+/g," ").trim();
+        throw new Error("HTTP "+r.status+": "+(why.match(/(runtime error|Error).{0,100}/i)||[why.slice(0,100)])[0]);
+      });
       const j=await Promise.race([req,new Promise((_,no)=>t=setTimeout(()=>no(new Error("aikakatkaisu")),40000))]);
       if(j.remark && /error/i.test(j.remark)) throw new Error(j.remark);
       return j.elements;
-    }catch(e){err=e}finally{clearTimeout(t)}
+    }catch(e){errs.push(new URL(url).host+" – "+e.message)}finally{clearTimeout(t)}
   }
-  throw err;
+  throw new Error(errs.join(" | "));
 }
 
+function query(p){
+  const a=`(around:${p.radius},${p.lat},${p.lon})`;
+  return `[out:json][timeout:35];(way["highway"]${a};way["building"]${a};way["natural"="water"]${a};nwr["amenity"~"^(library|school|fuel|pharmacy|cafe|fast_food)$"]${a};nwr["shop"="supermarket"]${a};);out body center geom;`;
+}
+let lastData=null;
 async function load(key){
   const p={...PLACES[key]}, ck="https://cache.local/mopo-v1-"+key;
+  // 1) pelin viereen tallennettu karttatiedosto, esim. palokka.json
+  try{
+    const r=await fetch(key+".json");
+    if(r.ok){const j=await r.json(); if(j.elements&&j.elements.length) return {p,lat:j.lat||p.lat,lon:j.lon||p.lon,elements:j.elements};}
+  }catch(e){}
   try{const c=await caches.open("mopo"), hit=await c.match(ck); if(hit) return {p,...await hit.json()};}catch(e){}
   if(p.find){
     try{
@@ -74,8 +91,7 @@ async function load(key){
       if(n[0] && n[0].lat){p.lat=n[0].lat;p.lon=n[0].lon}
     }catch(e){}
   }
-  const a=`(around:${p.radius},${p.lat},${p.lon})`;
-  const elements=await overpass(`[out:json][timeout:35];(way["highway"]${a};way["building"]${a};way["natural"="water"]${a};nwr["amenity"~"^(library|school|fuel|pharmacy|cafe|fast_food)$"]${a};nwr["shop"="supermarket"]${a};);out body center geom;`);
+  const elements=await overpass(query(p));
   const data={elements,lat:p.lat,lon:p.lon};
   try{const c=await caches.open("mopo"); await c.put(ck,new Response(JSON.stringify(data)));}catch(e){}
   return {p,...data};
@@ -323,8 +339,13 @@ function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWi
 document.querySelectorAll("[data-place]").forEach(b=>b.onclick=async()=>{
   const all=document.querySelectorAll("[data-place]");
   all.forEach(x=>x.disabled=true); $("status").textContent="Ladataan karttaa… (voi kestää minuutin)";
-  try{ build(await load(b.dataset.place)); start(); $("status").textContent="Valitse alue ja mopon väri"; }
-  catch(e){ console.error(e); $("status").textContent="Lataus ei onnistunut: "+e.message+". Yritä hetken päästä uudelleen."; }
+  $("help").textContent="";
+  const key=b.dataset.place;
+  try{ const d=await load(key); build(d); lastData={key,json:JSON.stringify({lat:d.lat,lon:d.lon,elements:d.elements})}; $("save").hidden=false; start(); $("status").textContent="Valitse alue ja mopon väri"; }
+  catch(e){ console.error(e); $("status").textContent="Lataus ei onnistunut: "+e.message+". Yritä hetken päästä uudelleen.";
+    const link=document.createElement("a"); link.style.color="#ffd60a"; link.target="_blank";
+    link.href=SERVERS[0]+"?data="+encodeURIComponent(query(PLACES[key])); link.textContent="Hae karttadata suoraan selaimella";
+    $("help").append(link,` – tallenna sivu nimellä ${key}.json samaan repoon pelin kanssa.`); }
   all.forEach(x=>x.disabled=false);
 });
 for(const [id,k] of [["bL","L"],["bR","R"],["bG","G"],["bB","B"]]){
@@ -335,6 +356,10 @@ for(const [id,k] of [["bL","L"],["bR","R"],["bG","G"],["bB","B"]]){
 const KEYMAP={ArrowLeft:"L",ArrowRight:"R",ArrowUp:"G",ArrowDown:"B"};
 addEventListener("keydown",e=>{if(KEYMAP[e.key]) keys[KEYMAP[e.key]]=true});
 addEventListener("keyup",e=>{if(KEYMAP[e.key]) keys[KEYMAP[e.key]]=false});
+$("save").onclick=()=>{
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lastData.json],{type:"application/json"}));
+  a.download=lastData.key+".json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
 $("cam").onclick=()=>{S.first=!S.first;placeCamera(true)};
 $("home").onclick=()=>{running=false;$("menu").style.display="flex";for(const id of ["task","speed","map","cam","home","bL","bR","bG","bB"]) $(id).hidden=true};
 </script>
