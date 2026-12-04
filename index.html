@@ -254,7 +254,7 @@ function build(d){
       const all=e.lat!==undefined?[P(e)]:pts.length?pts:outer[0]||[];
       if(all.length&&(t.name||NAMES[t.amenity||t.shop])){
         const c={x:all.reduce((a,p)=>a+p.x,0)/all.length,z:all.reduce((a,p)=>a+p.z,0)/all.length};
-        W.pois.push({...c,type:sight?"sight":t.shop==="supermarket"?"supermarket":t.amenity||t.shop,name:t.name||""});
+        W.pois.push({...c,type:sight?"sight":t.shop&&t.shop!=="vacant"&&!NAMES[t.amenity]?"supermarket":t.amenity||t.shop,name:t.name||""});
       }
     }
     if(t.highway){
@@ -428,6 +428,8 @@ const blocked=(x,z)=>
   (W.waters.some(a=>inArea(x,z,a)) && !(W.bridges.get(cellKey(x,z))||[]).some(s=>segDist(x,z,s.a,s.b).d<s.width));
 const onRoad=(x,z)=>(W.segs.get(cellKey(x,z))||[]).some(s=>segDist(x,z,s.a,s.b).d<s.width/2+0.8);
 
+const GROUPS=[{id:"sight",w:50},{id:"shop",w:25},{id:"restaurant",w:12},{id:"cafe",w:8},{id:"other",w:5}];
+const groupOf=t=>t==="sight"?"sight":t==="supermarket"?"shop":t==="restaurant"||t==="fast_food"?"restaurant":t==="cafe"?"cafe":"other";
 let recent=[];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function newTask(){
@@ -438,11 +440,11 @@ function newTask(){
   const near=pool.filter(p=>dist(p)<(p.type==="sight"?3000:1800)); if(near.length) pool=near;
   let t;
   if(pool.length){
-    // ensin satunnainen kohdetyyppi (ei sama kuin edellinen), sitten satunnainen paikka
-    const last=recent.length?recent[recent.length-1].type:null;
-    let types=[...new Set(pool.map(p=>p.type))];
-    if(types.length>1) types=types.filter(x=>x!==last);
-    const type=pick(types), p=pick(pool.filter(q=>q.type===type));
+    // painotettu arvonta: nähtävyydet, kaupat, ravintolat, kahvilat, muut (puuttuvat ryhmät jäävät pois)
+    const groups=GROUPS.map(g=>({w:g.w,list:pool.filter(q=>groupOf(q.type)===g.id)})).filter(g=>g.list.length);
+    let r=Math.random()*groups.reduce((a,g)=>a+g.w,0);
+    const group=groups.find(g=>(r-=g.w)<0)||groups[0];
+    const p=pick(group.list);
     recent.push(p); if(recent.length>8) recent.shift();
     t={x:p.x,z:p.z,label:`Aja ${NAMES[p.type]}${p.name?": "+p.name:""}`};
   }else{
