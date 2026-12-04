@@ -4,10 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mopopeli</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14324a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#9fd0f5;font-family:system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 canvas{display:block}
-#menu{position:fixed;inset:0;background:#14324a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;z-index:5;overflow:auto}
+#menu{position:fixed;inset:0;justify-content:safe center!important;background:#14324a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;z-index:5;overflow:auto}
 #colors{display:grid;grid-template-columns:repeat(4,52px);gap:10px}
 #colors button{width:52px;height:52px;padding:0;border:3px solid #fff5;border-radius:50%}
 #colors button[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 3px #ffd60a}
@@ -41,6 +45,9 @@ button{font:600 18px system-ui;color:#fff;background:#2b6f9e;border:0;border-rad
   <button data-place="orchard-marina">Singapore, Orchard – Marina Bay</button>
   <div id="help" style="font-size:14px;max-width:340px;overflow-wrap:anywhere"></div>
   <button id="save" hidden>Tallenna karttatiedosto</button>
+  <button id="offline">Lataa kartat offline-käyttöön</button>
+  <button id="install" hidden>Asenna puhelimeen</button>
+  <div id="offinfo" style="font-size:14px;max-width:340px;white-space:pre-line"></div>
 </div>
 <div id="task" class="hud" hidden></div>
 <div id="speed" class="hud" hidden></div>
@@ -52,7 +59,7 @@ button{font:600 18px system-ui;color:#fff;background:#2b6f9e;border:0;border-rad
 <button class="ctl" id="bB" hidden>■</button><button class="ctl" id="bG" hidden>▲</button>
 <div id="credit">Karttadata © <a href="https://www.openstreetmap.org/copyright">OpenStreetMapin tekijät</a></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -641,6 +648,36 @@ $("save").onclick=()=>{
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lastData.json],{type:"application/json"}));
   a.download=lastData.key+".json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
+/* ---------- asennus ja offline-käyttö ---------- */
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(e=>console.warn(e));
+$("offline").onclick=async()=>{
+  const info=$("offinfo"), btn=$("offline"); btn.disabled=true;
+  const lines=[]; const show=t=>info.textContent=[...lines,t].filter(Boolean).join("\n");
+  try{
+    if(!("serviceWorker" in navigator)||!window.caches) throw new Error("selain ei tue offline-tallennusta");
+    show("Tallennetaan peliä…");
+    await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
+    try{ await navigator.storage.persist() }catch(e){}
+    const c=await caches.open("mopo-sw-v1");
+    for(const key in PLACES){
+      const name=document.querySelector(`[data-place="${key}"]`).textContent;
+      show(`Ladataan: ${name}…`);
+      try{
+        const r=await fetch(key+".json",{cache:"reload"});
+        if(r.status===404){lines.push(`✗ ${name}: ${key}.json puuttuu reposta`); continue}
+        if(!r.ok) throw new Error("HTTP "+r.status);
+        const text=await r.text(); JSON.parse(text);
+        await c.put(key+".json",new Response(text,{headers:{"Content-Type":"application/json"}}));
+        lines.push(`✓ ${name} (${(text.length/1e6).toFixed(1)} Mt)`);
+      }catch(e){lines.push(`✗ ${name}: ${e.message}`)}
+    }
+    show("Valmis. ✓-merkityt toimivat ilman nettiä.");
+  }catch(e){show("Offline-tallennus ei onnistunut: "+e.message)}
+  btn.disabled=false;
+};
+let installEvent=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault(); installEvent=e; $("install").hidden=false});
+$("install").onclick=async()=>{ if(!installEvent) return; installEvent.prompt(); await installEvent.userChoice; installEvent=null; $("install").hidden=true };
 $("cam").onclick=()=>{S.first=!S.first;placeCamera(true)};
 $("home").onclick=()=>{running=false;$("street").hidden=true;$("menu").style.display="flex";for(const id of ["task","speed","map","cam","home","bL","bR","bG","bB"]) $(id).hidden=true};
 </script>
