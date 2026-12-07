@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#9fd0f5;font-family:system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#9fd0f5;font-family:system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 canvas{display:block}
 #menu{position:fixed;inset:0;justify-content:safe center!important;background:#14324a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;z-index:5;overflow:auto}
 #colors{display:grid;grid-template-columns:repeat(4,52px);gap:10px}
@@ -19,17 +19,38 @@ button{font:600 18px system-ui;color:#fff;background:#2b6f9e;border:0;border-rad
 #menu button{width:min(280px,100%)}
 .hud{position:fixed;background:#0009;border-radius:12px;padding:8px 12px;pointer-events:none}
 #task{left:8px;top:calc(8px + env(safe-area-inset-top));max-width:calc(100% - 190px);font-size:15px}
-#speed{left:50%;transform:translateX(-50%);bottom:calc(118px + env(safe-area-inset-bottom));font-size:22px;font-weight:700}
+#speed{left:8px;max-width:calc(100% - 112px);bottom:calc(118px + env(safe-area-inset-bottom));font-size:22px;font-weight:700}
 #map{position:fixed;right:8px;top:calc(8px + env(safe-area-inset-top));width:140px;height:140px;border-radius:12px;background:#dfe8d8}
 .ctl{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;background:#0007;font-size:28px;padding:0;touch-action:none}
 #bL{left:12px}#bR{left:100px}#bB{right:100px}#bG{right:12px;background:#1f8a4cdd}
 #cam,#home{position:fixed;right:8px;top:calc(156px + env(safe-area-inset-top));font-size:14px;padding:8px 12px;background:#0008}
 #home{top:calc(198px + env(safe-area-inset-top))}
-#street{left:50%;transform:translateX(-50%);bottom:calc(162px + env(safe-area-inset-bottom));background:#1d4e89e6;font-weight:600;white-space:nowrap}
+#street{left:8px;bottom:calc(196px + env(safe-area-inset-bottom));background:#1d4e89e6;font-weight:600;white-space:nowrap}
 #big{position:fixed;inset:0;z-index:4;background:#dfe8d8}
 #big[hidden]{display:none}
 #bigbar{position:fixed;left:0;right:0;bottom:0;background:#000c;padding:10px 10px calc(18px + env(safe-area-inset-bottom));font-size:13px;text-align:center}
 #bigbar button{padding:8px 14px;margin:6px 4px 0}
+#passbtn,#mute{position:fixed;right:8px;font-size:14px;padding:8px 12px;background:#0008}
+#passbtn{top:calc(240px + env(safe-area-inset-top))}
+#mute{top:calc(282px + env(safe-area-inset-top))}
+#horn{right:12px;bottom:calc(108px + env(safe-area-inset-bottom));background:#b8860bdd}
+@media (max-height:520px){#horn{right:188px;bottom:calc(20px + env(safe-area-inset-bottom))}}
+#pass{position:fixed;inset:0;z-index:4;background:#f3ead2;color:#2b2113;overflow:auto;padding:16px 16px 32px;user-select:none;touch-action:pan-y}
+#pass[hidden]{display:none}
+#pass li{list-style:none;margin:8px 0;padding:10px 12px;border:2px dashed #9b2d20;border-radius:12px;color:#9b2d20;font-weight:700}
+#pass li small{display:block;font-weight:400;color:#2b2113}
+#pass ul{padding:0}
+#task{white-space:pre-line}
+.gauges{font-size:13px;font-weight:600;display:flex;flex-wrap:wrap;gap:2px 9px;white-space:nowrap;margin-top:2px}
+.bad{color:#ff6b6b}
+#pausebtn{position:fixed;right:8px;top:calc(156px + env(safe-area-inset-top));font-size:20px;padding:8px 16px;background:#0008}
+#shopbtn{position:fixed;left:8px;bottom:calc(244px + env(safe-area-inset-bottom));background:#b8860b;font-size:17px}
+#pausemenu,#shop{position:fixed;inset:0;z-index:4;background:#14324a;overflow:auto;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px;touch-action:pan-y;box-sizing:border-box}
+#pausemenu[hidden],#shop[hidden],#shopbtn[hidden]{display:none}
+#pausemenu button,#shop button{position:static;width:min(320px,100%);font-size:17px;padding:12px 18px;background:#2b6f9e}
+#shop button:disabled{opacity:.4}
+#pmstats,#shop p{max-width:340px;text-align:center;font-size:15px;line-height:1.4;white-space:pre-line;margin:4px 0}
+#shop h2,#shop h3,#pausemenu h2{margin:6px 0 0}
 #credit{position:fixed;bottom:2px;left:50%;transform:translateX(-50%);font-size:10px;color:#fff;text-shadow:0 0 3px #000;white-space:nowrap}
 #credit a{color:#fff}
 </style>
@@ -43,6 +64,7 @@ button{font:600 18px system-ui;color:#fff;background:#2b6f9e;border:0;border-rad
   <button data-place="palokka">Palokka, Jyväskylä</button>
   <button data-place="london">Lontoo, Westminster</button>
   <button data-place="orchard-marina">Singapore, Orchard – Marina Bay</button>
+  <div style="font-size:13px;max-width:330px;opacity:.8">Ansaitse euroja tehtävillä. Tankkaa, korjaa ja viritä huoltoasemalla. Viritys on laitonta – poliisi seuraa.</div>
   <div id="help" style="font-size:14px;max-width:340px;overflow-wrap:anywhere"></div>
   <button id="save" hidden>Tallenna karttatiedosto</button>
   <button id="offline">Lataa kartat offline-käyttöön</button>
@@ -57,6 +79,15 @@ button{font:600 18px system-ui;color:#fff;background:#2b6f9e;border:0;border-rad
 <button id="cam" hidden>Kamera</button><button id="home" hidden>Valikko</button>
 <button class="ctl" id="bL" hidden>◀</button><button class="ctl" id="bR" hidden>▶</button>
 <button class="ctl" id="bB" hidden>■</button><button class="ctl" id="bG" hidden>▲</button>
+<button id="passbtn" hidden>Passi</button><button id="mute" hidden>🔊 Äänet</button>
+<button class="ctl" id="horn" hidden aria-label="Tööttää">📯</button>
+<button id="pausebtn" hidden aria-label="Tauko">☰</button>
+<button id="shopbtn" hidden>⛽ Huoltoasema</button>
+<div id="pausemenu" hidden><h2>Tauko</h2><div id="pmstats"></div>
+  <button id="resume">Jatka</button><button id="skip">Ohita tehtävä</button><button id="tow">Hinausapu</button>
+  <button id="garage" hidden>Talli</button><button id="tripreset">Nollaa päivämatka</button></div>
+<div id="shop" hidden></div>
+<div id="pass" hidden><h2 id="passtitle"></h2><p id="passcount"></p><ul id="passlist"></ul><button id="passclose">Sulje</button></div>
 <div id="credit">Karttadata © <a href="https://www.openstreetmap.org/copyright">OpenStreetMapin tekijät</a></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
@@ -108,8 +139,8 @@ async function load(key){
   try{
     const r=await fetch(key+".json");
     if(r.ok){const j=await r.json(); if(j.elements&&j.elements.length){
-      const d={p,lat:j.lat||p.lat,lon:j.lon||p.lon,elements:j.elements};
-      const uusi=j.v===4||(!j.v&&!!j.osm3s); // v4 sisältää nähtävyydet
+      const d={p,lat:j.lat||p.lat,lon:j.lon||p.lon,elements:j.elements,elev:unpackElev(j.elev)};
+      const uusi=j.v>=4||(!j.v&&!!j.osm3s); // v4 sisältää nähtävyydet
       if(uusi) return d; old={...d,vanha:true}; // vanha suppea tiedosto: käytetään vain, jos palvelin ei vastaa
     }}
   }catch(e){}
@@ -231,21 +262,229 @@ function windowTexture(){
   g.fillStyle="#bbb"; g.fillRect(0,61,64,3);
   const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
 }
+function roadTexture(marked){
+  const c=document.createElement("canvas"); c.width=64; c.height=128; const g=c.getContext("2d");
+  g.fillStyle="#585a5f"; g.fillRect(0,0,64,128);
+  let sd=marked?11:23; const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let n=0;n<900;n++){ g.fillStyle=rn()<0.5?"rgba(30,30,34,.22)":"rgba(170,170,175,.16)"; g.fillRect(rn()*64,rn()*128,1+rn()*2,1+rn()*2) }
+  g.fillStyle="rgba(25,25,28,.18)"; g.fillRect(18,0,5,128); g.fillRect(41,0,5,128); // ajourat
+  if(marked){ g.fillStyle="#e9e9e2"; g.fillRect(30,0,3,42); g.fillRect(3,0,2,128); g.fillRect(59,0,2,128) }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4; return t;
+}
+function glassTexture(){
+  const c=document.createElement("canvas"); c.width=c.height=64; const g=c.getContext("2d");
+  g.fillStyle="#fff"; g.fillRect(0,0,64,64);
+  g.fillStyle="#3d5a70"; g.fillRect(0,14,64,30);
+  g.fillStyle="rgba(255,255,255,.35)"; g.fillRect(6,16,14,12);
+  g.fillStyle="#ddd"; g.fillRect(0,14,2,30); g.fillRect(31,14,2,30); g.fillRect(0,8,64,4);
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
+}
+const MAPC={white:0xf0eee8,red:0xa8473a,brown:0x7a5238,grey:0x9a9a9a,gray:0x9a9a9a,yellow:0xe0c46a,beige:0xdcc9a3,black:0x2e2e30,blue:0x4f6f9a,green:0x5f8a5a,orange:0xd2873c,cream:0xeadfbf,pink:0xd9a3a3};
+function osmColor(v){
+  if(!v) return null; v=String(v).toLowerCase().trim();
+  if(MAPC[v]!==undefined) return MAPC[v];
+  return /^#[0-9a-f]{6}$/.test(v)?parseInt(v.slice(1),16):null;
+}
+function plantLamps(){
+  const spots=[];
+  for(const r of W.roads){
+    if(r.small||r.width<6) continue;
+    let acc=22, side=1;
+    for(let i=1;i<r.pts.length;i++){
+      const a=r.pts[i-1],b=r.pts[i],l=Math.hypot(b.x-a.x,b.z-a.z); if(!l) continue;
+      const ux=(b.x-a.x)/l, uz=(b.z-a.z)/l;
+      while(acc<l){
+        const off=r.width/2+1.4, x=a.x+ux*acc-uz*off*side, z=a.z+uz*acc+ux*off*side;
+        if(!(W.walls.get(cellKey(x,z))||[]).some(q=>inPoly(x,z,q))) spots.push([x,z,Math.atan2(ux,uz)+(side>0?0:Math.PI)]);
+        acc+=45; side=-side;
+      }
+      acc-=l;
+    }
+  }
+  if(!spots.length) return;
+  const pole=new THREE.CylinderGeometry(0.07,0.1,6,5); pole.translate(0,3,0);
+  const arm=new THREE.BoxGeometry(0.1,0.1,1.3); arm.translate(0,6,0.55);
+  const head=new THREE.BoxGeometry(0.35,0.12,0.6); head.translate(0,5.95,1.15);
+  const ms=[[pole,new THREE.MeshLambertMaterial({color:0x6b6f75})],[arm,new THREE.MeshLambertMaterial({color:0x6b6f75})],[head,new THREE.MeshBasicMaterial({color:0xfff0b8})]];
+  const m=new THREE.Object3D(), n=Math.min(spots.length,9000);
+  for(const [geo,mat] of ms){
+    const im=new THREE.InstancedMesh(geo,mat,n);
+    for(let i=0;i<n;i++){ const q=spots[i]; m.position.set(q[0],H(q[0],q[1]),q[1]); m.rotation.set(0,q[2],0); m.updateMatrix(); im.setMatrixAt(i,m.matrix) }
+    im.frustumCulled=false; scene.add(im);
+  }
+}
 function buildingStyle(t,id){
   const k=t.building, pick=a=>a[Math.abs(id)%a.length];
   if(/^(house|detached|semidetached_house|terrace|bungalow)$/.test(k)) return {h:3.6,wall:pick([0xe8d9a8,0xa8473a,0xe9e6df,0x9fb0b8,0xc98f55]),roof:pick([0x4a4a4e,0x7a2e26,0x333336]),pitched:true};
   if(/^(garage|garages|shed|carport|hut)$/.test(k)) return {h:2.6,wall:pick([0x8d6b55,0x9a9a94]),roof:0x3c3c40,pitched:true,plain:true};
   if(k==="apartments") return {h:9,wall:pick([0xd8cbb4,0xb9654a,0xdfdcd4]),roof:0x55555a};
-  if(/^(retail|commercial|supermarket|industrial|warehouse)$/.test(k)||t.shop) return {h:5.5,wall:pick([0xc9ccd1,0xb04a3c,0xe3e0d8]),roof:0x66686c};
+  if(/^(retail|commercial|supermarket|industrial|warehouse)$/.test(k)||t.shop) return {h:5.5,wall:pick([0xc9ccd1,0xb04a3c,0xe3e0d8]),roof:0x66686c,glass:!/industrial|warehouse/.test(k)};
   if(/^(school|kindergarten|public|civic|church)$/.test(k)||t.amenity) return {h:7,wall:pick([0xb5654d,0xd9b36c]),roof:0x4c4c50};
   return {h:4,wall:pick([0xd9c7a7,0xb5654d,0xe6e2da]),roof:0x6d6a6a,pitched:true};
+}
+
+/* ---------- korkeus (ilmaiset lähteet: Terrarium-tiilet / Open-Meteo) ---------- */
+const ELEVSRC=["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/","https://elevation-tiles-prod.s3.amazonaws.com/terrarium/"];
+function elevBounds(d){
+  const kx=111320*Math.cos(d.lat*Math.PI/180), kz=110540, b=[1e9,1e9,-1e9,-1e9];
+  const add=g=>{ if(!g||g.lat===undefined) return; const x=(g.lon-d.lon)*kx, z=-(g.lat-d.lat)*kz; b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],z);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],z)};
+  for(const e of d.elements){ add(e); if(e.geometry) e.geometry.forEach(add); if(e.members) e.members.forEach(m=>m.geometry&&m.geometry.forEach(add)); }
+  if(b[0]>b[2]){b[0]=b[1]=-500;b[2]=b[3]=500}
+  return [b[0]-700,b[1]-700,b[2]+700,b[3]+700];
+}
+const elevCovers=(E,b)=>!!E&&E.x0<=b[0]+1&&E.z0<=b[1]+1&&E.x0+(E.nx-1)*E.ds>=b[2]-1&&E.z0+(E.nz-1)*E.ds>=b[3]-1;
+function packElev(E){
+  if(!E||E.src==="flat") return undefined;
+  const a=new Int16Array(E.h.length); for(let i=0;i<a.length;i++) a[i]=Math.round(E.h[i]*10);
+  const u=new Uint8Array(a.buffer); let s="";
+  for(let i=0;i<u.length;i+=8192) s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
+  return {x0:E.x0,z0:E.z0,ds:E.ds,nx:E.nx,nz:E.nz,base:E.base,src:E.src,data:btoa(s)};
+}
+function unpackElev(o){
+  if(!o||!o.data) return null;
+  const s=atob(o.data), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i);
+  const a=new Int16Array(u.buffer), h=new Float32Array(a.length); for(let i=0;i<a.length;i++) h[i]=a[i]/10;
+  const {data,...r}=o; return {...r,h};
+}
+async function tileData(z,x,y){
+  for(const base of ELEVSRC){
+    try{
+      const r=await fetch(`${base}${z}/${x}/${y}.png`,{mode:"cors"}); if(!r.ok) continue;
+      const blob=await r.blob(); let bmp;
+      try{bmp=await createImageBitmap(blob,{colorSpaceConversion:"none",premultiplyAlpha:"none"})}catch(e){bmp=await createImageBitmap(blob)}
+      const c=document.createElement("canvas"); c.width=c.height=256;
+      const g=c.getContext("2d",{willReadFrequently:true}); g.drawImage(bmp,0,0);
+      return g.getImageData(0,0,256,256).data;
+    }catch(e){}
+  }
+  return null;
+}
+async function fromTiles(d,b,x0,z0,ds,nx,nz){
+  const kx=111320*Math.cos(d.lat*Math.PI/180), kz=110540, R=Math.PI/180;
+  const LAT=z=>d.lat-z/kz, LON=x=>d.lon+x/kx;
+  const tx=(lon,z)=>(lon+180)/360*2**z, ty=(lat,z)=>(1-Math.log(Math.tan(lat*R)+1/Math.cos(lat*R))/Math.PI)/2*2**z;
+  const west=LON(b[0]),east=LON(b[2]),north=LAT(b[1]),south=LAT(b[3]);
+  let z=14,X0,X1,Y0,Y1;
+  for(;z>=9;z--){ X0=Math.floor(tx(west,z));X1=Math.floor(tx(east,z));Y0=Math.floor(ty(north,z));Y1=Math.floor(ty(south,z)); if((X1-X0+1)*(Y1-Y0+1)<=48) break; }
+  const jobs=[]; for(let y=Y0;y<=Y1;y++) for(let x=X0;x<=X1;x++) jobs.push([x,y]);
+  const tiles=new Map(); let ok=true, next=0;
+  await Promise.all(Array.from({length:6},async()=>{ while(next<jobs.length&&ok){ const [x,y]=jobs[next++], t=await tileData(z,x,y); if(!t){ok=false;return} tiles.set(x+","+y,t) } }));
+  if(!ok) return null;
+  const minX=X0*256,maxX=(X1+1)*256-2,minY=Y0*256,maxY=(Y1+1)*256-2;
+  const px=(ix,iy)=>{const t=tiles.get((ix>>8)+","+(iy>>8)), o=((iy&255)*256+(ix&255))*4; return t[o]*256+t[o+1]+t[o+2]/256-32768};
+  const h=new Float32Array(nx*nz);
+  for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){
+    const wx=tx(LON(x0+i*ds),z)*256-0.5, wy=ty(LAT(z0+j*ds),z)*256-0.5;
+    let ix=Math.floor(wx), iy=Math.floor(wy); const fx=wx-ix, fy=wy-iy;
+    ix=Math.max(minX,Math.min(maxX,ix)); iy=Math.max(minY,Math.min(maxY,iy));
+    const a=px(ix,iy),bb=px(ix+1,iy),c=px(ix,iy+1),e=px(ix+1,iy+1);
+    h[j*nx+i]=(a*(1-fx)+bb*fx)*(1-fy)+(c*(1-fx)+e*fx)*fy;
+  }
+  return h;
+}
+async function fromMeteo(d,b,x0,z0,ds,nx,nz){
+  const kx=111320*Math.cos(d.lat*Math.PI/180), kz=110540;
+  const w=b[2]-b[0], hz=b[3]-b[1]; let cd=90;
+  while((Math.floor(w/cd)+2)*(Math.floor(hz/cd)+2)>3000) cd+=10;
+  const cx=Math.floor(w/cd)+2, cz=Math.floor(hz/cd)+2, pts=[];
+  for(let j=0;j<cz;j++) for(let i=0;i<cx;i++) pts.push([d.lat-(b[1]+j*cd)/kz, d.lon+(b[0]+i*cd)/kx]);
+  const out=new Array(pts.length), chunks=[]; for(let i=0;i<pts.length;i+=100) chunks.push(i);
+  let ok=true, next=0;
+  await Promise.all(Array.from({length:3},async()=>{ while(next<chunks.length&&ok){
+    const i0=chunks[next++], part=pts.slice(i0,i0+100);
+    try{
+      const r=await fetch("https://api.open-meteo.com/v1/elevation?latitude="+part.map(q=>q[0].toFixed(5)).join(",")+"&longitude="+part.map(q=>q[1].toFixed(5)).join(","));
+      if(!r.ok) throw 0; const j=await r.json(); if(!j.elevation||j.elevation.length!==part.length) throw 0;
+      j.elevation.forEach((v,k)=>out[i0+k]=v);
+    }catch(e){ok=false}
+  }}));
+  if(!ok) return null;
+  const h=new Float32Array(nx*nz);
+  for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){
+    const fx=Math.max(0,Math.min(cx-1.0001,(x0+i*ds-b[0])/cd)), fz=Math.max(0,Math.min(cz-1.0001,(z0+j*ds-b[1])/cd));
+    const ci=Math.floor(fx), cj=Math.floor(fz), ax=fx-ci, az=fz-cj, k=cj*cx+ci;
+    h[j*nx+i]=(out[k]*(1-ax)+out[k+1]*ax)*(1-az)+(out[k+cx]*(1-ax)+out[k+cx+1]*ax)*az;
+  }
+  return h;
+}
+async function getElevation(key,d,b){
+  const ck="https://cache.local/mopo-elev-v1-"+key;
+  try{const c=await caches.open("mopo"), hit=await c.match(ck); if(hit){const E=unpackElev(await hit.json()); if(elevCovers(E,b)) return E}}catch(e){}
+  const grid=ds=>{const x0=Math.floor(b[0]/ds)*ds,z0=Math.floor(b[1]/ds)*ds; return {ds,x0,z0,nx:Math.ceil(b[2]/ds)-Math.floor(b[0]/ds)+1,nz:Math.ceil(b[3]/ds)-Math.floor(b[1]/ds)+1}};
+  let g=grid(15); while(g.nx*g.nz>300000) g=grid(g.ds+5);
+  let h=null, src="tiles";
+  try{ h=await fromTiles(d,b,g.x0,g.z0,g.ds,g.nx,g.nz) }catch(e){ console.warn("tiles",e) }
+  if(!h){ src="om"; try{ h=await fromMeteo(d,b,g.x0,g.z0,g.ds,g.nx,g.nz) }catch(e){ console.warn("meteo",e) } }
+  if(!h){ src="flat"; g=grid(60); h=new Float32Array(g.nx*g.nz) }
+  let base=1e9; for(const v of h) if(v<base) base=v;
+  for(let i=0;i<h.length;i++) h[i]=Math.round((h[i]-base)*10)/10;
+  const E={...g,base,src,h};
+  try{const o=packElev(E); if(o){const c=await caches.open("mopo"); await c.put(ck,new Response(JSON.stringify(o)))}}catch(e){}
+  return E;
+}
+function H(x,z){
+  const E=W.elev; if(!E) return 0;
+  let fx=Math.max(0,Math.min(E.nx-1.0001,(x-E.x0)/E.ds)), fz=Math.max(0,Math.min(E.nz-1.0001,(z-E.z0)/E.ds));
+  const i=Math.floor(fx), j=Math.floor(fz); fx-=i; fz-=j;
+  const h=E.h, k=j*E.nx+i, a=h[k], b=h[k+1], c=h[k+E.nx], d=h[k+E.nx+1];
+  return fx>=fz? a+(b-a)*fx+(d-b)*fz : a+(d-c)*fx+(c-a)*fz;
+}
+function place(m,x,z,yaw,roll){
+  const fx=-Math.sin(yaw), fz=-Math.cos(yaw);
+  m.position.set(x,H(x,z),z);
+  m.rotation.set(Math.atan2(H(x+fx,z+fz)-H(x-fx,z-fz),2),yaw,roll||0,"YXZ");
+}
+const AORDER=["field","green","forest","pitch","parking","water"];
+const ecc=E=>Math.max(4,Math.round(360/E.ds));
+function groundChunk(ci,cj){
+  const E=W.elev, cc=ecc(E), CS=cc*E.ds, ox=E.x0+ci*CS, oz=E.z0+cj*CS;
+  const i0=ci*cc, j0=cj*cc, i1=Math.min(i0+cc,E.nx-1), j1=Math.min(j0+cc,E.nz-1), w=i1-i0+1, hh=j1-j0+1;
+  const pos=new Float32Array(w*hh*3), nor=new Float32Array(w*hh*3), uv=new Float32Array(w*hh*2), idx=[];
+  const gh=(i,j)=>E.h[Math.max(0,Math.min(E.nz-1,j))*E.nx+Math.max(0,Math.min(E.nx-1,i))];
+  for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){
+    const n=(j-j0)*w+(i-i0), x=E.x0+i*E.ds, z=E.z0+j*E.ds;
+    const dx=(gh(i+1,j)-gh(i-1,j))/(2*E.ds), dz=(gh(i,j+1)-gh(i,j-1))/(2*E.ds), l=Math.hypot(dx,1,dz);
+    pos.set([x,gh(i,j),z],n*3); nor.set([-dx/l,1/l,-dz/l],n*3); uv.set([(x-ox)/CS,1-(z-oz)/CS],n*2);
+  }
+  for(let j=0;j<hh-1;j++) for(let i=0;i<w-1;i++){ const a=j*w+i,b=a+1,c=a+w,d=a+w+1; idx.push(a,d,b,a,c,d) }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.BufferAttribute(pos,3)); geo.setAttribute("normal",new THREE.BufferAttribute(nor,3)); geo.setAttribute("uv",new THREE.BufferAttribute(uv,2)); geo.setIndex(idx);
+  const cv=document.createElement("canvas"); cv.width=cv.height=256; const g=cv.getContext("2d");
+  g.fillStyle="#86a862"; g.fillRect(0,0,256,256);
+  let sd=(ci*7919+cj*104729+13)%2147483647||1; const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let n=0;n<450;n++){ g.fillStyle=rn()<0.5?"rgba(60,90,40,.12)":"rgba(210,230,150,.10)"; g.fillRect(rn()*256,rn()*256,3+rn()*5,3+rn()*5) }
+  const sc=256/CS; g.setTransform(sc,0,0,sc,-ox*sc,-oz*sc);
+  const ring=r=>{r.forEach((q,i)=>i?g.lineTo(q.x,q.z):g.moveTo(q.x,q.z)); g.closePath()};
+  for(const a of W.areas){
+    if(a.box[2]<ox||a.box[0]>ox+CS||a.box[3]<oz||a.box[1]>oz+CS) continue;
+    g.fillStyle=AREA_CSS[a.kind]; g.beginPath(); ring(a.outer); a.holes.forEach(ring); g.fill("evenodd");
+  }
+  const tex=new THREE.CanvasTexture(cv);
+  const mesh=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide})); scene.add(mesh);
+  return {mesh,cx:ox+CS/2,cz:oz+CS/2};
+}
+const AREA_CSS={}; for(const k in AREA) AREA_CSS[k]="#"+AREA[k][0].toString(16).padStart(6,"0");
+function updateGround(px,pz,budget){
+  const E=W.elev, cc=ecc(E), CS=cc*E.ds, R=800, nci=Math.ceil((E.nx-1)/cc), ncj=Math.ceil((E.nz-1)/cc), want=[];
+  const a0=Math.max(0,Math.floor((px-R-E.x0)/CS)), a1=Math.min(nci-1,Math.floor((px+R-E.x0)/CS));
+  const b0=Math.max(0,Math.floor((pz-R-E.z0)/CS)), b1=Math.min(ncj-1,Math.floor((pz+R-E.z0)/CS));
+  for(let j=b0;j<=b1;j++) for(let i=a0;i<=a1;i++){
+    const k=i+","+j; if(W.chunks.has(k)) continue;
+    const d=Math.hypot(E.x0+(i+0.5)*CS-px,E.z0+(j+0.5)*CS-pz); if(d<R+CS*0.7) want.push([d,i,j,k]);
+  }
+  want.sort((a,b)=>a[0]-b[0]);
+  for(const [,i,j,k] of want){ if(budget--<=0) break; W.chunks.set(k,groundChunk(i,j)) }
+  for(const [k,c] of W.chunks) if(Math.hypot(c.cx-px,c.cz-pz)>1100+CS){
+    scene.remove(c.mesh); c.mesh.geometry.dispose(); c.mesh.material.map.dispose(); c.mesh.material.dispose(); W.chunks.delete(k);
+  }
 }
 
 function build(d){
   const kx=111320*Math.cos(d.lat*Math.PI/180), kz=110540;
   const P=g=>({x:(g.lon-d.lon)*kx,z:-(g.lat-d.lat)*kz});
-  W={p:d.p,lat:d.lat,lon:d.lon,kx,kz,roads:[],segs:new Map(),walls:new Map(),waters:[],bridges:new Map(),pois:[],areas:[],labels:[],names:new Map()};
-  const road=[],path=[],rail=[], areas={}, walls=new Map(), roofs=new Map(), forests=[];
+  W={p:d.p,lat:d.lat,lon:d.lon,kx,kz,roads:[],segs:new Map(),walls:new Map(),waters:[],bridges:new Map(),pois:[],areas:[],labels:[],names:new Map(),elev:d.elev,chunks:new Map()};
+  const road=[],roadM=[],path=[],rail=[], areas={}, walls=new Map(), roofs=new Map(), forests=[];
+  road.uv=[]; roadM.uv=[];
   const bucket=(m,k)=>m.get(k)||m.set(k,{p:[],uv:[]}).get(k);
   for(const e of d.elements){
     const t=e.tags||{};
@@ -268,7 +507,7 @@ function build(d){
       if(["proposed","construction","steps","corridor","platform"].includes(t.highway)||t.area==="yes"||pts.length<2) continue;
       const small=/footway|path|cycleway|pedestrian|track|bridleway/.test(t.highway);
       const width=small?2.6:/primary|trunk|motorway/.test(t.highway)?10:/secondary|tertiary/.test(t.highway)?8:t.highway==="service"?4:6;
-      const out=small?path:road, y=small?0.07:0.1+width*0.002;
+      const out=small?path:width>=8?roadM:road, y=small?0.1:0.16+width*0.002;
       W.roads.push({pts,width,small,box:bounds(pts),name:t.name||""});
       if(t.name&&!small) (W.names.get(t.name)||W.names.set(t.name,[]).get(t.name)).push(pts);
       ribbon(pts,width,y,out,(a,b)=>{
@@ -277,17 +516,22 @@ function build(d){
         addToGrid(W.segs,s,...box);
         if(t.bridge||t.tunnel) addToGrid(W.bridges,s,...box);
       });
-    } else if(t.railway==="rail"){ ribbon(pts,2.2,0.12,rail,()=>{}); }
+    } else if(t.railway==="rail"){ ribbon(pts,2.2,0.2,rail,()=>{}); }
     else if(t.building){
       const st=buildingStyle(t,e.id||0);
+      const oc=osmColor(t["building:colour"]||t["building:color"]), rc=osmColor(t["roof:colour"]||t["roof:color"]);
+      if(oc!==null) st.wall=oc; if(rc!==null) st.roof=rc;
+      const shape=t["roof:shape"]; if(shape==="flat") st.pitched=false; else if(/^(gabled|hipped|pyramidal|half-hipped)$/.test(shape||"")) st.pitched=true;
+      const hip=/^(hipped|pyramidal|half-hipped)$/.test(shape||"");
       const h=parseFloat(t.height)||(t["building:levels"]?parseFloat(t["building:levels"])*3:st.h);
       for(const ring of outer){
-        const wb=bucket(walls,st.wall+(st.plain?"p":"w"));
+        const wb=bucket(walls,st.wall+(st.plain?"p":st.glass?"c":"w"));
         let area=0;
+        const base=Math.min(...ring.map(q=>H(q.x,q.z))), hh=base+h;
         for(let i=0;i<ring.length;i++){
-          const a=ring[i],b=ring[(i+1)%ring.length], u=Math.max(1,Math.round(Math.hypot(b.x-a.x,b.z-a.z)/3)), v=Math.max(1,Math.round(h/3));
+          const a=ring[i],b=ring[(i+1)%ring.length], u=Math.max(1,Math.round(Math.hypot(b.x-a.x,b.z-a.z)/3)), v=st.glass?1:Math.max(1,Math.round(h/3));
           area+=a.x*b.z-b.x*a.z;
-          wb.p.push(a.x,0,a.z,b.x,0,b.z,a.x,h,a.z,a.x,h,a.z,b.x,0,b.z,b.x,h,b.z);
+          const ya=H(a.x,a.z)-0.3, yb=H(b.x,b.z)-0.3; wb.p.push(a.x,ya,a.z,b.x,yb,b.z,a.x,hh,a.z,a.x,hh,a.z,b.x,yb,b.z,b.x,hh,b.z);
           wb.uv.push(0,0,u,0,0,v,0,v,u,0,u,v);
         }
         const rb=bucket(roofs,st.roof);
@@ -295,12 +539,21 @@ function build(d){
           // harjakatto: harja pidemmän sivun suuntaan
           const len=i=>Math.hypot(ring[(i+1)%4].x-ring[i].x,ring[(i+1)%4].z-ring[i].z);
           const o=len(0)+len(2)>len(1)+len(3)?1:0, q=[0,1,2,3].map(i=>ring[(i+o)%4]);
-          const mid=(a,b)=>({x:(a.x+b.x)/2,z:(a.z+b.z)/2}), r1=mid(q[0],q[1]), r2=mid(q[2],q[3]), top=h+Math.min(2.4,Math.hypot(q[1].x-q[0].x,q[1].z-q[0].z)*0.28);
+          const mid=(a,b)=>({x:(a.x+b.x)/2,z:(a.z+b.z)/2}), r1=mid(q[0],q[1]), r2=mid(q[2],q[3]), top=hh+Math.min(2.4,Math.hypot(q[1].x-q[0].x,q[1].z-q[0].z)*0.28);
           const V=(p,y)=>rb.p.push(p.x,y,p.z);
-          V(q[1],h);V(q[2],h);V(r1,top); V(r1,top);V(q[2],h);V(r2,top);
-          V(q[3],h);V(q[0],h);V(r2,top); V(r2,top);V(q[0],h);V(r1,top);
-          V(q[0],h);V(q[1],h);V(r1,top); V(q[2],h);V(q[3],h);V(r2,top);
-        } else flat(ring,h,rb.p);
+          const rh=parseFloat(t["roof:height"]); const top2=rh>0?hh+rh:top;
+          if(hip){
+            const L=Math.hypot(r2.x-r1.x,r2.z-r1.z), sh=Math.hypot(q[1].x-q[0].x,q[1].z-q[0].z), ins=Math.min(sh/2,L/2), ux=(r2.x-r1.x)/(L||1), uz=(r2.z-r1.z)/(L||1);
+            const h1={x:r1.x+ux*ins,z:r1.z+uz*ins}, h2={x:r2.x-ux*ins,z:r2.z-uz*ins};
+            V(q[1],hh);V(q[2],hh);V(h2,top2); V(q[1],hh);V(h2,top2);V(h1,top2);
+            V(q[3],hh);V(q[0],hh);V(h1,top2); V(q[3],hh);V(h1,top2);V(h2,top2);
+            V(q[0],hh);V(q[1],hh);V(h1,top2); V(q[2],hh);V(q[3],hh);V(h2,top2);
+          } else {
+          V(q[1],hh);V(q[2],hh);V(r1,top); V(r1,top);V(q[2],hh);V(r2,top);
+          V(q[3],hh);V(q[0],hh);V(r2,top); V(r2,top);V(q[0],hh);V(r1,top);
+          V(q[0],hh);V(q[1],hh);V(r1,top); V(q[2],hh);V(q[3],hh);V(r2,top);
+          }
+        } else flat(ring,hh,rb.p);
         const xs=ring.map(p=>p.x),zs=ring.map(p=>p.z);
         addToGrid(W.walls,ring,Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs));
       }
@@ -308,12 +561,13 @@ function build(d){
       const kind=areaKind(t); if(!kind) continue;
       for(const o of outer){
         const a={kind,outer:o,box:bounds(o),holes:holes.filter(h=>inPoly(h[0].x,h[0].z,o))};
-        W.areas.push(a); areaMesh(a,AREA[kind][1],areas[kind]||(areas[kind]=[]));
+        W.areas.push(a);
         if(kind==="water") W.waters.push(a);
         if(kind==="forest") forests.push(a);
       }
     }
   }
+  W.areas.sort((a,b)=>AORDER.indexOf(a.kind)-AORDER.indexOf(b.kind));
   if(!W.roads.length) throw new Error("Alueelta ei saatu teitä");
 
   scene=new THREE.Scene();
@@ -322,31 +576,40 @@ function build(d){
   scene.add(new THREE.HemisphereLight(0xffffff,0x556644,0.85));
   const sun=new THREE.DirectionalLight(0xffffff,0.45); sun.position.set(1,2,0.5); scene.add(sun);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(8000,8000),new THREE.MeshLambertMaterial({color:0x86a862}));
-  ground.rotation.x=-Math.PI/2; ground.position.y=-0.05; scene.add(ground);
-  for(const k in areas) scene.add(meshFrom(areas[k],AREA[k][0]));
-  scene.add(meshFrom(path,0xcbbfa4),meshFrom(road,0x55575c),meshFrom(rail,0x6b4f3a));
-  const win=windowTexture();
+  ground.rotation.x=-Math.PI/2; ground.position.y=-0.5; scene.add(ground);
+  for(const g of [meshFrom(path,0xcbbfa4),meshFrom(road,0xffffff,road.uv,roadTexture(false)),meshFrom(roadM,0xffffff,roadM.uv,roadTexture(true)),meshFrom(rail,0x6b4f3a)]){
+    g.traverse(o=>{ if(o.material){o.material.polygonOffset=true;o.material.polygonOffsetFactor=-2;o.material.polygonOffsetUnits=-2} });
+    scene.add(g);
+  }
+  const win=windowTexture(), glass=glassTexture();
   for(const [k,b] of walls){
-    const w=k.endsWith("w");
-    scene.add(meshFrom(b.p,parseInt(k),w?b.uv:null,w?win:null));
+    const tx=k.endsWith("w")?win:k.endsWith("c")?glass:null;
+    scene.add(meshFrom(b.p,parseInt(k),tx?b.uv:null,tx));
   }
   for(const [col,b] of roofs) scene.add(meshFrom(b.p,col));
   W.ext=bounds(W.roads.flatMap(r=>[{x:r.box[0],z:r.box[1]},{x:r.box[2],z:r.box[3]}]));
   plantTrees(forests);
+  plantLamps();
   addLabels();
 
-  moped=makeMoped(); scene.add(moped);
+  moped=makeMoped(mopedColor); scene.add(moped);
   beacon=new THREE.Mesh(new THREE.CylinderGeometry(4,4,60,16,1,true),
     new THREE.MeshBasicMaterial({color:0xffd60a,transparent:true,opacity:0.45,side:THREE.DoubleSide,fog:false}));
   scene.add(beacon);
 }
-function ribbon(pts,width,y,out,onSeg){
+function ribbon(pts,width,lift,out,onSeg){
+  let acc=0; const P=9, ext=width*0.3;
   for(let i=1;i<pts.length;i++){
     const a=pts[i-1],b=pts[i],l=Math.hypot(b.x-a.x,b.z-a.z); if(!l) continue;
-    const nx=-(b.z-a.z)/l*width/2,nz=(b.x-a.x)/l*width/2;
-    const ex=(b.x-a.x)/l*width*0.3,ez=(b.z-a.z)/l*width*0.3;
-    const q=[[a.x+nx-ex,a.z+nz-ez],[a.x-nx-ex,a.z-nz-ez],[b.x+nx+ex,b.z+nz+ez],[b.x-nx+ex,b.z-nz+ez]];
-    for(const j of [0,1,2,2,1,3]) out.push(q[j][0],y,q[j][1]);
+    const ux=(b.x-a.x)/l, uz=(b.z-a.z)/l, nx=-uz*width/2, nz=ux*width/2, ex=ux*width*0.3, ez=uz*width*0.3, n=Math.max(1,Math.ceil(l/8));
+    for(let k=0;k<n;k++){
+      const s0=l*k/n, s1=l*(k+1)/n, first=k===0, last=k===n-1;
+      const ax=a.x+ux*s0-(first?ex:0), az=a.z+uz*s0-(first?ez:0), bx=a.x+ux*s1+(last?ex:0), bz=a.z+uz*s1+(last?ez:0);
+      const q=[[ax+nx,az+nz],[ax-nx,az-nz],[bx+nx,bz+nz],[bx-nx,bz-nz]];
+      const v0=(acc+s0-(first?ext:0))/P, v1=(acc+s1+(last?ext:0))/P;
+      for(const j of [0,1,2,2,1,3]){ out.push(q[j][0],H(q[j][0],q[j][1])+lift,q[j][1]); if(out.uv) out.uv.push(j&1,j<2?v0:v1) }
+    }
+    acc+=l;
     onSeg(a,b);
   }
 }
@@ -374,7 +637,7 @@ function plantTrees(forests){
     const group=new THREE.Group();
     for(const [geo,mat] of parts){
       const mesh=new THREE.InstancedMesh(geo,mat,t.list.length);
-      t.list.forEach((p,i)=>{m.position.set(p.x,0,p.z); m.scale.setScalar(p.s); m.updateMatrix(); mesh.setMatrixAt(i,m.matrix)});
+      t.list.forEach((p,i)=>{m.position.set(p.x,H(p.x,p.z),p.z); m.scale.setScalar(p.s); m.updateMatrix(); mesh.setMatrixAt(i,m.matrix)});
       mesh.frustumCulled=false; group.add(mesh);
     }
     group.visible=false; scene.add(group); W.trees.push({group,x:t.x,z:t.z});
@@ -382,42 +645,103 @@ function plantTrees(forests){
 }
 function addLabels(){
   const add=(text,bg,x,y,z,h,range)=>W.labels.push({s:null,text,bg,x,y,z,h,range});
-  for(const p of W.pois) if(p.name&&p.type!=="parking") add(p.name,"#8a3b12",p.x,10,p.z,1.6,130);
+  for(const p of W.pois) if(p.name&&p.type!=="parking") add(p.name,"#8a3b12",p.x,H(p.x,p.z)+10,p.z,1.6,130);
   for(const [name,lines] of W.names){
     const placed=[];
     for(const pts of lines) for(let i=1;i<pts.length;i++){
       const x=(pts[i-1].x+pts[i].x)/2, z=(pts[i-1].z+pts[i].z)/2;
       if(placed.some(q=>Math.hypot(q.x-x,q.z-z)<180)) continue;
-      placed.push({x,z}); add(name,"#1d4e89",x,4.2,z,0.9,75);
+      placed.push({x,z}); add(name,"#1d4e89",x,H(x,z)+4.2,z,0.9,75);
     }
   }
 }
 
-function makeMoped(){
-  const g=new THREE.Group(), two=mopedColor==="sp";
-  const red=0xd00018, blue=0x1537c4;
-  const color=two?red:mopedColor, front=two?blue:color;
-  const part=(geo,col,x,y,z)=>{const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:col}));m.position.set(x,y,z);g.add(m);return m};
-  const wheel=new THREE.CylinderGeometry(0.28,0.28,0.12,18); wheel.rotateZ(Math.PI/2);
-  part(wheel,0x111111,0,0.28,-0.6); part(wheel,0x111111,0,0.28,0.6);
-  part(new THREE.BoxGeometry(0.34,0.3,0.9),color,0,0.55,0.15);
-  part(new THREE.BoxGeometry(0.3,0.65,0.14),front,0,0.72,-0.48);
-  part(new THREE.BoxGeometry(0.28,0.1,0.6),0x222222,0,0.76,0.3);
-  part(new THREE.BoxGeometry(0.7,0.06,0.06),0x222222,0,1.08,-0.48);
-  part(new THREE.BoxGeometry(0.4,0.6,0.28),two?blue:0x264653,0,1.15,0.2);
-  if(two){
-    part(new THREE.BoxGeometry(0.42,0.24,0.3),red,0,1.33,0.2);
-    part(new THREE.BoxGeometry(0.36,0.12,0.5),blue,0,0.68,0.35);
-    part(new THREE.BoxGeometry(0.16,0.12,0.34),blue,0,0.48,-0.6);
+const MMAT=new Map(), mmat=c=>MMAT.get(c)||MMAT.set(c,new THREE.MeshLambertMaterial({color:c})).get(c);
+function mkWheel(){
+  const w=new THREE.Group(), add=(geo,c,x,y,z,rx)=>{const m=new THREE.Mesh(geo,mmat(c)); m.position.set(x,y,z); if(rx) m.rotation.x=rx; w.add(m); return m};
+  const tire=new THREE.TorusGeometry(0.31,0.065,8,22); tire.rotateY(Math.PI/2); add(tire,0x161616,0,0,0);
+  const rim=new THREE.TorusGeometry(0.25,0.018,6,20); rim.rotateY(Math.PI/2); add(rim,0xc4c6ca,0,0,0);
+  add(new THREE.CylinderGeometry(0.05,0.05,0.12,8).rotateZ(Math.PI/2),0xc4c6ca,0,0,0);
+  const sp=new THREE.BoxGeometry(0.012,0.5,0.012); for(let k=0;k<4;k++) add(sp,0xb0b2b6,0,0,0,k*Math.PI/4);
+  const kn=new THREE.BoxGeometry(0.11,0.06,0.05); for(let k=0;k<16;k++){ const a=k/16*Math.PI*2; add(kn,0x161616,0,Math.cos(a)*0.375,Math.sin(a)*0.375,a) }
+  return w;
+}
+function makeMoped(col){
+  const g=new THREE.Group(), two=col==="sp";
+  const red=0xd00018, blue=0x1537c4, body=two?red:col, front=two?blue:col, jacket=two?blue:0x264653, helmet=two?red:0xf4f4f4;
+  const DARK=0x2b2b2e, SILVER=0xa9abb0, GOLD=0xd9a21b, BLACK=0x161616;
+  const box=(P,w,h,d,c,x,y,z,rx)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mmat(c)); m.position.set(x,y,z); if(rx) m.rotation.x=rx; P.add(m); return m};
+  const bar=(P,a,b,r,c,n)=>{
+    const A=new THREE.Vector3(...a), B=new THREE.Vector3(...b), d=B.clone().sub(A), len=d.length();
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,n||6),mmat(c));
+    m.position.copy(A).addScaledVector(d,0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); P.add(m); return m;
+  };
+  // pyörät
+  const rear=mkWheel(); rear.position.set(0,0.37,0.62); g.add(rear);
+  // keula (kääntyy ohjauspään ympäri)
+  const fg=new THREE.Group(); fg.position.set(0,0,-0.52); g.add(fg);
+  const fw=mkWheel(); fw.position.set(0,0.37,-0.16); fg.add(fw);
+  for(const sx of [-0.07,0.07]){ bar(fg,[sx,1.04,0.05],[sx,0.4,-0.16],0.03,GOLD,6); bar(fg,[sx,0.7,-0.1],[sx,0.4,-0.16],0.04,SILVER,6) }
+  box(fg,0.12,0.03,0.52,front,0,0.64,-0.17,0.12);
+  box(fg,0.3,0.26,0.03,two?blue:0xf2f2f2,0,1.14,-0.08,0.2);
+  box(fg,0.12,0.09,0.04,0xfff4c4,0,1.02,-0.1,0.2);
+  bar(fg,[-0.42,1.2,0.06],[0.42,1.2,0.06],0.02,BLACK,6);
+  for(const sx of [-1,1]){ box(fg,0.05,0.05,0.14,BLACK,sx*0.4,1.2,0.06); box(fg,0.03,0.12,0.14,front,sx*0.45,1.2,-0.02) }
+  // runko ja moottori
+  for(const sx of [-0.1,0.1]){
+    bar(g,[sx,0.98,-0.44],[sx,0.45,-0.1],0.03,DARK,5); bar(g,[sx,0.45,-0.1],[sx,0.45,0.32],0.03,DARK,5);
+    bar(g,[sx,0.98,0.0],[sx,1.0,0.78],0.025,DARK,5); bar(g,[sx,0.45,0.32],[sx*0.9,0.37,0.62],0.035,SILVER,5);
   }
-  part(new THREE.SphereGeometry(0.2,16,12),two?red:0xf4f4f4,0,1.62,0.14);
+  box(g,0.26,0.3,0.4,SILVER,0,0.5,0.05);
+  const cyl=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.26,10),mmat(SILVER)); cyl.position.set(0,0.74,-0.08); cyl.rotation.x=-0.35; g.add(cyl);
+  box(g,0.2,0.03,0.44,SILVER,0,0.28,0.05);
+  bar(g,[0,0.95,0.12],[0,0.5,0.4],0.035,GOLD,6);
+  // runko-osat: tankki, kupu, penkki, takalokasuoja
+  box(g,0.3,0.2,0.46,body,0,1.0,-0.22);
+  for(const sx of [-1,1]) box(g,0.07,0.2,0.4,front,sx*0.17,0.86,-0.26);
+  box(g,0.26,0.08,0.66,BLACK,0,0.98,0.3);
+  box(g,0.2,0.03,0.42,body,0,1.06,0.78,-0.3);
+  box(g,0.03,0.14,0.2,two?blue:0xf2f2f2,0,1.05,0.88,-0.3);
+  // pakoputki
+  bar(g,[0.17,0.45,-0.05],[0.19,0.45,0.2],0.04,SILVER,6);
+  bar(g,[0.19,0.45,0.2],[0.22,0.78,0.84],0.06,SILVER,8);
+  bar(g,[0.22,0.78,0.84],[0.22,0.8,0.9],0.065,DARK,8);
+  for(const sx of [-1,1]) box(g,0.1,0.03,0.14,DARK,sx*0.2,0.4,0.12);
+  // ratsastaja (nojaa eteen)
+  const torso=box(g,0.4,0.6,0.26,jacket,0,1.5,0.18,-0.3);
+  for(const sx of [-1,1]){
+    bar(g,[sx*0.22,1.7,0.08],[sx*0.4,1.2,-0.46],0.05,jacket,6);
+    bar(g,[sx*0.12,1.05,0.3],[sx*0.2,0.9,-0.05],0.07,0x35383d,6);
+    bar(g,[sx*0.2,0.9,-0.05],[sx*0.22,0.45,0.12],0.06,0x35383d,6);
+    box(g,0.09,0.06,0.2,BLACK,sx*0.22,0.4,0.1);
+  }
+  const hm=new THREE.Mesh(new THREE.SphereGeometry(0.17,14,10),mmat(helmet)); hm.position.set(0,1.97,-0.02); g.add(hm);
+  box(g,0.2,0.05,0.22,two?blue:0x222222,0,1.99,-0.2,0.15);
+  box(g,0.22,0.09,0.06,0x1d2b36,0,1.93,-0.17);
+  g.userData={wheels:[rear,fw],steer:fg};
   return g;
 }
+function spin(m,dist){ for(const w of m.userData.wheels) w.rotation.x-=dist/0.37 }
 
 /* ---------- peli ---------- */
-const S={x:0,z:0,h:0,v:0,score:0,target:null,time:0,msg:"",msgT:0,first:false};
+const S={x:0,z:0,h:0,v:0,target:null,task:null,time:0,msg:"",msgT:0,first:false,freeze:0,hitCd:0,hudT:0,saveT:0,polCd:40,speeding:0,pol:null,race:null,cars:[],carT:0,noRace:0,sirenT:0,sirenHi:false,home:null,dry:false,low:false};
+const GS={money:30,fuel:60,cond:100,odo:0,trip:0,parts:{}};
+try{const j=JSON.parse(localStorage.getItem("mopo-tila")); if(j&&typeof j==="object") Object.assign(GS,j)}catch(e){}
+if(!GS.parts||typeof GS.parts!=="object") GS.parts={};
+for(const k of ["money","fuel","cond","odo","trip"]) if(!isFinite(GS[k])) GS[k]=({money:30,fuel:60,cond:100,odo:0,trip:0})[k];
+const saveGS=()=>{try{localStorage.setItem("mopo-tila",JSON.stringify(GS))}catch(e){}};
+const PARTS=[
+  {id:"filter",name:"Ilmansuodatin",price:40,kmh:2},
+  {id:"exhaust",name:"Pakoputki",price:80,kmh:3},
+  {id:"cvt",name:"Variaattori",price:100,kmh:4},
+  {id:"cyl",name:"Sylinterisarja",price:120,kmh:5}];
+const FUEL_PRICE=0.12, REPAIR_PRICE=1.2, FINE=150, RACE_FEE=20, RACE_PRIZE=70, TOW_PRICE=40, CARS_N=12;
+const partCount=()=>PARTS.filter(p=>GS.parts[p.id]).length;
+const tuneKmh=()=>PARTS.reduce((a,p)=>a+(GS.parts[p.id]?p.kmh:0),0);
+const topKmh=()=>(MAXKMH+tuneKmh())*(GS.cond>=60?1:0.6+0.4*Math.max(0,GS.cond)/60);
 const keys={L:false,R:false,G:false,B:false};
 const NAMES={library:"kirjastolle",school:"koululle",supermarket:"kauppaan",fuel:"huoltoasemalle",pharmacy:"apteekkiin",cafe:"kahvilaan",fast_food:"grillille",restaurant:"ravintolaan",kindergarten:"päiväkodille",bank:"pankkiin",post_office:"postiin",sight:"nähtävyydelle"};
+const FROM={library:"kirjastosta",school:"koululta",supermarket:"kaupasta",fuel:"huoltoasemalta",pharmacy:"apteekista",cafe:"kahvilasta",fast_food:"grillistä",restaurant:"ravintolasta",kindergarten:"päiväkodista",bank:"pankista",post_office:"postista",sight:"nähtävyydeltä"};
 
 function nearestRoad(x,z,includeSmall){
   let best=null;
@@ -439,58 +763,365 @@ const GROUPS=[{id:"sight",w:50},{id:"shop",w:25},{id:"restaurant",w:12},{id:"caf
 const groupOf=t=>t==="sight"?"sight":t==="supermarket"?"shop":t==="restaurant"||t==="fast_food"?"restaurant":t==="cafe"?"cafe":"other";
 let recent=[];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-function newTask(){
+/* ---------- apufunktiot ---------- */
+const mk=(tag,text,fn)=>{const e=document.createElement(tag); if(text!==undefined) e.textContent=text; if(fn) fn(e); return e};
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+function say(t,sec){S.msg=t; S.msgT=sec||3}
+function resume(){ if(running) return; running=true; last=performance.now(); requestAnimationFrame(loop) }
+function pauseGame(){ running=false; for(const k in keys) keys[k]=false }
+
+/* ---------- tieverkko ja reitinhaku ---------- */
+function graph(){
+  if(W.graph) return W.graph;
+  const id=new Map(), nodes=[], adj=[];
+  const node=p=>{const k=Math.round(p.x*2)+","+Math.round(p.z*2); let i=id.get(k); if(i===undefined){i=nodes.length; id.set(k,i); nodes.push({x:p.x,z:p.z}); adj.push([])} return i};
+  for(const r of W.roads){
+    if(r.small) continue;
+    for(let i=1;i<r.pts.length;i++){
+      const a=node(r.pts[i-1]), b=node(r.pts[i]); if(a===b) continue;
+      const d=Math.hypot(nodes[a].x-nodes[b].x,nodes[a].z-nodes[b].z);
+      adj[a].push([b,d]); adj[b].push([a,d]);
+    }
+  }
+  return W.graph={nodes,adj};
+}
+function nearestNode(x,z){
+  const {nodes}=graph(); let best=-1,bd=1e18;
+  for(let i=0;i<nodes.length;i++){const d=(nodes[i].x-x)**2+(nodes[i].z-z)**2; if(d<bd){bd=d;best=i}}
+  return bd<3600?best:-1;
+}
+function astar(G,a,b){
+  const {nodes,adj}=G, n=nodes.length;
+  const g=new Float32Array(n).fill(Infinity), came=new Int32Array(n).fill(-1), done=new Uint8Array(n);
+  const hx=nodes[b].x, hz=nodes[b].z, h=i=>Math.hypot(nodes[i].x-hx,nodes[i].z-hz);
+  const heap=[[h(a),a]]; g[a]=0;
+  const push=x=>{heap.push(x); let i=heap.length-1; while(i>0){const p=(i-1)>>1; if(heap[p][0]<=heap[i][0]) break; [heap[p],heap[i]]=[heap[i],heap[p]]; i=p}};
+  const pop=()=>{const top=heap[0], lastItem=heap.pop(); if(heap.length){heap[0]=lastItem; let i=0; for(;;){const l=2*i+1, r=l+1; let m=i; if(l<heap.length&&heap[l][0]<heap[m][0]) m=l; if(r<heap.length&&heap[r][0]<heap[m][0]) m=r; if(m===i) break; [heap[m],heap[i]]=[heap[i],heap[m]]; i=m}} return top};
+  let it=0;
+  while(heap.length&&it++<300000){
+    const u=pop()[1]; if(done[u]) continue; done[u]=1;
+    if(u===b){const path=[]; for(let v=b;v!==-1;v=came[v]) path.push(v); return path.reverse()}
+    for(const [v,d] of adj[u]){const ng=g[u]+d; if(ng<g[v]){g[v]=ng; came[v]=u; push([ng+h(v),v])}}
+  }
+  return null;
+}
+function route(ax,az,bx,bz){
+  const G=graph(), a=nearestNode(ax,az), b=nearestNode(bx,bz); if(a<0||b<0) return null;
+  const p=astar(G,a,b); return p&&p.map(i=>G.nodes[i]);
+}
+function pathInfo(pts){const cum=[0]; for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z)); return cum}
+function pathAt(pts,cum,s){
+  const L=cum[cum.length-1]; s=Math.max(0,Math.min(L,s));
+  let i=1; while(i<cum.length-1&&cum[i]<s) i++;
+  const a=pts[i-1], b=pts[i], seg=(cum[i]-cum[i-1])||1, t=(s-cum[i-1])/seg;
+  return {x:a.x+(b.x-a.x)*t, z:a.z+(b.z-a.z)*t, h:Math.atan2(-(b.x-a.x),-(b.z-a.z)), i};
+}
+const angDiff=(a,b)=>((a-b+Math.PI*3)%(Math.PI*2))-Math.PI;
+
+/* ---------- tehtävät ---------- */
+const DELIVER=["paketti","kirje","avaimet","kukkakimppu","lahja","varaosa"];
+const FETCH=[
+  {n:"pizza",src:["restaurant","fast_food"]},{n:"lääkkeet",src:["pharmacy"]},{n:"kirja",src:["library"]},
+  {n:"paketti",src:["post_office","supermarket"]},{n:"kahvit",src:["cafe"]},{n:"ruokakassi",src:["supermarket"]},
+  {n:"lounas",src:["restaurant","fast_food","cafe"]}];
+const LOST=["kadonnut koira","kadonnut lompakko","kadonneet avaimet","kadonnut reppu","pudonnut paketti"];
+const RIVALS=["Make","Jore","Late","Sakke","Mimmi","Nelli","Pete","Tiina"];
+const destText=p=>NAMES[p.type]+(p.name?": "+p.name:"");
+const srcText=p=>FROM[p.type]+(p.name?": "+p.name:"");
+function stepAt(p,label,extra){const n=nearestRoad(p.x,p.z,true); return Object.assign({x:n.x,z:n.z,label},extra)}
+function pickDest(pool){
+  if(!pool.length) return null;
+  const groups=GROUPS.map(g=>({w:g.w,list:pool.filter(q=>groupOf(q.type)===g.id)})).filter(g=>g.list.length);
+  let r=Math.random()*groups.reduce((a,g)=>a+g.w,0);
+  return pick((groups.find(g=>(r-=g.w)<0)||groups[0]).list);
+}
+function endRace(){ if(S.race){ if(S.race.mesh) scene.remove(S.race.mesh); S.race=null } }
+function setStep(){
+  const T=S.task.steps[S.task.idx]; S.target=T;
+  beacon.visible=!T.find; beacon.position.set(T.x,H(T.x,T.z)+30,T.z);
+}
+function newTask(first){
+  endRace();
   const dist=p=>Math.hypot(p.x-S.x,p.z-S.z);
-  let pool=W.pois.filter(p=>NAMES[p.type]&&dist(p)>150);
-  // ei viimeksi käytyjä, jos muitakin on
+  const all=W.pois.filter(p=>NAMES[p.type]);
+  let pool=all.filter(p=>dist(p)>150);
   const fresh=pool.filter(p=>!recent.includes(p)); if(fresh.length) pool=fresh;
   const near=pool.filter(p=>dist(p)<(p.type==="sight"?3000:1800)); if(near.length) pool=near;
-  let t;
-  if(pool.length){
-    // painotettu arvonta: nähtävyydet, kaupat, ravintolat, kahvilat, muut (puuttuvat ryhmät jäävät pois)
-    const groups=GROUPS.map(g=>({w:g.w,list:pool.filter(q=>groupOf(q.type)===g.id)})).filter(g=>g.list.length);
-    let r=Math.random()*groups.reduce((a,g)=>a+g.w,0);
-    const group=groups.find(g=>(r-=g.w)<0)||groups[0];
-    const p=pick(group.list);
-    recent.push(p); if(recent.length>8) recent.shift();
-    t={x:p.x,z:p.z,label:`Aja ${NAMES[p.type]}${p.name?": "+p.name:""}`};
-  }else{
-    const spots=W.roads.map(r=>r.pts[0]), ok=spots.filter(q=>dist(q)>150&&dist(q)<1800);
-    const q=pick(ok.length?ok:spots);
-    t={x:q.x,z:q.z,label:"Aja merkitylle paikalle"};
+  const note=p=>{recent.push(p); if(recent.length>8) recent.shift()};
+  const B={
+    simple(){ const d=pickDest(pool); if(!d) return null; note(d); return {steps:[stepAt(d,"Aja "+destText(d))],bonus:0} },
+    deliver(){ const d=pickDest(pool); if(!d) return null; note(d); return {steps:[stepAt(d,`Vie ${pick(DELIVER)} ${destText(d)}`)],bonus:4} },
+    fetch(){
+      for(const it of FETCH.slice().sort(()=>Math.random()-0.5)){
+        const c=all.filter(p=>it.src.includes(p.type)&&dist(p)>120&&dist(p)<1500); if(!c.length) continue;
+        const s0=pick(c), d=pickDest(pool.filter(q=>q!==s0&&Math.hypot(q.x-s0.x,q.z-s0.z)>150)); if(!d) continue;
+        note(d);
+        return {steps:[stepAt(s0,`Hae ${it.n} ${srcText(s0)}`,{msg:`${cap(it.n)} kyydissä!`}),stepAt(d,`Vie ${it.n} ${destText(d)}`)],bonus:8};
+      }
+      return null;
+    },
+    search(){
+      const thing=pick(LOST);
+      const streets=[...W.names].filter(([n,lines])=>lines.some(l=>{const d=Math.hypot(l[0].x-S.x,l[0].z-S.z); return l.length>2&&d>150&&d<1800}));
+      if(streets.length&&(Math.random()<0.5||!pool.length)){
+        const [name,lines]=pick(streets), l=pick(lines.filter(q=>q.length>2));
+        const cum=pathInfo(l), R=Math.max(70,Math.min(220,cum[cum.length-1]/2+40)), mid=l[Math.floor(l.length/2)];
+        let hx=mid.x, hz=mid.z;
+        for(let k=0;k<12;k++){
+          const i=1+Math.floor(Math.random()*(l.length-1)), a=l[i-1], b=l[i], t=0.15+Math.random()*0.7, x=a.x+(b.x-a.x)*t, z=a.z+(b.z-a.z)*t;
+          if(Math.hypot(x-mid.x,z-mid.z)<R*0.9){hx=x; hz=z; break}
+        }
+        return {steps:[{x:mid.x,z:mid.z,label:`Etsi ${thing} kadulta ${name}`,find:true,area:R,hx,hz}],bonus:12};
+      }
+      const c=pool.filter(p=>dist(p)>150&&dist(p)<1500); if(!c.length) return null;
+      const p=pick(c), R=130, a=Math.random()*Math.PI*2, r=20+Math.random()*R*0.7;
+      const n=nearestRoad(p.x+Math.cos(a)*r,p.z+Math.sin(a)*r,false)||nearestRoad(p.x,p.z,true);
+      const hit=Math.hypot(n.x-p.x,n.z-p.z)<R*0.95?n:nearestRoad(p.x,p.z,true);
+      note(p);
+      return {steps:[{x:p.x,z:p.z,label:`Etsi ${thing} alueelta${p.name?" ("+p.name+", merkitty kartalle)":" (merkitty kartalle)"}`,find:true,area:R,hx:hit.x,hz:hit.z}],bonus:12};
+    },
+    race(){
+      if(first||S.noRace>0||GS.money<RACE_FEE) return null;
+      const cands=pool.filter(p=>dist(p)>600&&dist(p)<1800).sort(()=>Math.random()-0.5).slice(0,6);
+      for(const p of cands){
+        const st=stepAt(p,"🏁 Katukisa: "+destText(p)), path=route(S.x,S.z,st.x,st.z); if(!path) continue;
+        const pts=[{x:S.x,z:S.z},...path,{x:st.x,z:st.z}], cum=pathInfo(pts), L=cum[cum.length-1];
+        if(L<450||L>dist(p)*2.4||L>3500) continue;
+        note(p);
+        return {steps:[st],bonus:0,race:{pts,cum,L,s:0,speed:9.8+Math.random()*2.6}};
+      }
+      return null;
+    }
+  };
+  let tk=null; const tries=[["simple",14],["deliver",24],["fetch",26],["search",20],["race",16]];
+  while(!tk&&tries.length){
+    let r=Math.random()*tries.reduce((a,k)=>a+k[1],0);
+    const k=tries.splice(Math.max(0,tries.findIndex(x=>(r-=x[1])<0)),1)[0];
+    tk=B[k[0]](); if(tk) tk.kind=k[0];
   }
-  const n=nearestRoad(t.x,t.z,true); t.x=n.x; t.z=n.z;
-  S.target=t; S.time=0; S.bonus=100+Math.hypot(t.x-S.x,t.z-S.z)/5; beacon.position.set(t.x,30,t.z);
+  if(!tk){
+    const spots=W.roads.map(r=>r.pts[0]), ok=spots.filter(q=>dist(q)>150&&dist(q)<1800), q=pick(ok.length?ok:spots);
+    tk={kind:"simple",bonus:0,steps:[{x:q.x,z:q.z,label:"Aja merkitylle paikalle"}]};
+  }
+  let len=0, px=S.x, pz=S.z; for(const st of tk.steps){len+=Math.hypot(st.x-px,st.z-pz); px=st.x; pz=st.z}
+  tk.idx=0; tk.par=len/7+40+(tk.kind==="search"?60:0);
+  tk.reward=tk.kind==="race"?RACE_PRIZE:Math.round(10+len/35+tk.bonus);
+  S.task=tk; S.time=0; setStep();
+  if(tk.race){ GS.money-=RACE_FEE; saveGS(); startRace(tk.race); S.noRace=3 }
+  else if(S.noRace>0) S.noRace--;
+}
+function completeStep(){
+  const tk=S.task, st=S.target;
+  if(tk.idx<tk.steps.length-1){ tk.idx++; chime([660,880]); say(st.msg||"Perillä!",3); setStep(); return }
+  chime([660,880,1100]);
+  let r=tk.reward, txt;
+  const fast=S.time<tk.par;
+  if(tk.kind==="race") txt=`🏁 Voitit kisan! +${r} €`;
+  else { if(fast) r=Math.round(r*1.25); txt=`Valmis! +${r} € ${fast?"(nopeusbonus)":""}` }
+  GS.money+=r; saveGS(); newTask();
+  if(!S.race) say(txt,4);
+}
+
+/* ---------- katukisa ---------- */
+function startRace(r){
+  const c=pick(COLORS.filter(x=>x[1]!=="sp"&&x[1]!==mopedColor));
+  r.mesh=makeMoped(c[1]); scene.add(r.mesh); r.name=pick(RIVALS);
+  S.race=r; S.freeze=3.2; updateRace(0);
+  say(`🏁 Panos ${RACE_FEE} €, voittaja saa ${RACE_PRIZE} €. Vastustaja: ${r.name}`,5);
+}
+function updateRace(dt){
+  const r=S.race; if(!r) return;
+  if(S.freeze>0&&dt>0) return;
+  const a=pathAt(r.pts,r.cum,r.s), b=pathAt(r.pts,r.cum,r.s+12);
+  const sp=r.speed*(1-0.45*Math.min(1,Math.abs(angDiff(b.h,a.h))/1.2));
+  r.s+=sp*dt; spin(r.mesh,sp*dt);
+  const p=pathAt(r.pts,r.cum,r.s);
+  place(r.mesh,p.x+Math.cos(p.h)*1.5,p.z-Math.sin(p.h)*1.5,p.h);
+  if(r.s>=r.L){ const n=r.name; endRace(); newTask(); say(`${n} voitti kisan – panos ${RACE_FEE} € meni.`,5) }
+}
+
+/* ---------- vahingot ---------- */
+function damage(p,msg){
+  GS.cond=Math.max(0,GS.cond-p); crashSound();
+  say(GS.cond<=0?"Mopo hajosi! Työnnä huoltoasemalle tai tilaa hinausapu (☰).":`${msg} −${Math.round(p)} % kuntoa`,4);
+}
+
+/* ---------- liikenne ---------- */
+const CAR_COLS=[0x9aa4ad,0x2d3a4a,0xb23a3a,0xe8e8e8,0x3a6b4a,0xd9b13b,0x1c1c1c];
+const carBody=new THREE.BoxGeometry(1.75,0.75,4.1), carCab=new THREE.BoxGeometry(1.5,0.6,2.1), carMats=new Map();
+const carMat=c=>carMats.get(c)||carMats.set(c,new THREE.MeshLambertMaterial({color:c})).get(c);
+const glassMat=new THREE.MeshLambertMaterial({color:0x26323d});
+function mkCar(){
+  const g=new THREE.Group(), b=new THREE.Mesh(carBody,carMat(pick(CAR_COLS))), k=new THREE.Mesh(carCab,glassMat);
+  b.position.y=0.6; k.position.set(0,1.2,0.15); g.add(b,k); return g;
+}
+function spawnCar(){
+  for(let k=0;k<40;k++){
+    const r=W.roads[Math.floor(Math.random()*W.roads.length)];
+    if(r.small||r.width<5||r.pts.length<2) continue;
+    const i=Math.floor(Math.random()*(r.pts.length-1)), a=r.pts[i], d=Math.hypot(a.x-S.x,a.z-S.z);
+    if(d<100||d>260) continue;
+    const dir=Math.random()<0.5?1:-1, ia=dir>0?i:i+1, m=mkCar(); scene.add(m);
+    S.cars.push({m,r,ia,ib:ia+dir,dir,u:0,v:0,sp:5+Math.random()*5,wait:0,cd:0,x:a.x,z:a.z}); return;
+  }
+}
+function removeCar(i){ scene.remove(S.cars[i].m); S.cars.splice(i,1) }
+function updateCars(dt){
+  S.carT-=dt;
+  if(S.carT<=0&&S.cars.length<CARS_N&&W.roads.length){S.carT=0.35; spawnCar()}
+  const side=W.p.left?-1:1;
+  for(let i=S.cars.length-1;i>=0;i--){
+    const c=S.cars[i], pts=c.r.pts;
+    let A=pts[c.ia], B=pts[c.ib]; if(!A||!B){removeCar(i); continue}
+    let len=Math.hypot(B.x-A.x,B.z-A.z)||1, dx=(B.x-A.x)/len, dz=(B.z-A.z)/len;
+    const qx=S.x-c.x, qz=S.z-c.z, ahead=qx*dx+qz*dz, lat=Math.abs(qx*(-dz*side)+qz*(dx*side));
+    const target=(c.wait>0||(ahead>0&&ahead<10&&lat<2.4))?0:c.sp;
+    c.v+=Math.max(-12*dt,Math.min(5*dt,target-c.v)); c.wait-=dt; c.cd-=dt; c.u+=c.v*dt;
+    if(c.u>=len){
+      c.u-=len; c.ia=c.ib; c.ib=c.ia+c.dir;
+      if(c.ib<0||c.ib>=pts.length){ c.dir=-c.dir; c.ib=c.ia+c.dir; if(c.ib<0||c.ib>=pts.length){removeCar(i); continue} }
+      A=pts[c.ia]; B=pts[c.ib]; len=Math.hypot(B.x-A.x,B.z-A.z)||1; dx=(B.x-A.x)/len; dz=(B.z-A.z)/len;
+    }
+    const off=Math.min(c.r.width/4,2.2);
+    c.x=A.x+dx*c.u-dz*side*off; c.z=A.z+dz*c.u+dx*side*off;
+    place(c.m,c.x,c.z,Math.atan2(-dx,-dz));
+    const ex=S.x-c.x, ez=S.z-c.z, d=Math.hypot(ex,ez);
+    const along=ex*dx+ez*dz, across=ex*(-dz*side)+ez*(dx*side);
+    if(d>340){removeCar(i); continue}
+    if(Math.abs(along)<2.5&&Math.abs(across)<1.4&&c.cd<=0){
+      c.cd=1.5; c.wait=2.5; damage(Math.min(14,2+Math.abs(S.v)*0.9),"Törmäys autoon!");
+      const ax=S.x-c.x, az=S.z-c.z, al=Math.hypot(ax,az)||1, bx=S.x+ax/al*2.5, bz=S.z+az/al*2.5;
+      if(!blocked(bx,bz)){S.x=bx; S.z=bz}
+      S.v=-S.v*0.25;
+    }
+  }
+}
+
+/* ---------- poliisi ---------- */
+function mkPolice(){
+  const g=new THREE.Group();
+  const m=(w,h,d,c,x,y,z,basic)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),basic?new THREE.MeshBasicMaterial({color:c}):new THREE.MeshLambertMaterial({color:c})); o.position.set(x,y,z); g.add(o); return o};
+  m(1.8,0.75,4.3,0xf2f2f2,0,0.6,0); m(1.55,0.6,2.2,0x22303c,0,1.25,0.1); m(1.82,0.2,4.32,0x1e4fd8,0,0.55,0);
+  g.red=m(0.5,0.18,0.35,0xff0000,-0.4,1.65,0.1,true); g.blue=m(0.5,0.18,0.35,0x0044ff,0.4,1.65,0.1,true);
+  return g;
+}
+function startPolice(){
+  const n=nearestRoad(S.x+Math.sin(S.h)*90,S.z+Math.cos(S.h)*90,false);
+  if(!n||Math.hypot(n.x-S.x,n.z-S.z)<50){S.polCd=4; return}
+  const m=mkPolice(); place(m,n.x,n.z,n.h); scene.add(m);
+  S.pol={m,x:n.x,z:n.z,h:n.h,t:0,state:"chase",fled:false,path:null,pi:0,rp:0,far:0,leave:0,flash:0};
+  say("🚓 Poliisi! Pysähdy tai pakene!",5);
+}
+function endPolice(cd){ if(S.pol){scene.remove(S.pol.m); S.pol=null} S.polCd=cd }
+function arrest(mult){
+  const P=S.pol, fine=FINE*mult;
+  GS.money-=fine; GS.parts={}; saveGS();
+  P.state="arrest"; P.leave=4.5; P.m.red.visible=P.m.blue.visible=true;
+  S.v=0; S.freeze=3.5;
+  say(`🚓 Pysäytetty! Sakko ${fine} €${mult>1?" (kaksinkertainen, koska pakenit)":""} ja viritysosat takavarikoitiin.`,6);
+}
+function updatePolice(dt){
+  const P=S.pol; P.t+=dt;
+  if(P.state==="arrest"){ P.leave-=dt; if(P.leave<=0) endPolice(120); return }
+  const d=Math.hypot(S.x-P.x,S.z-P.z);
+  P.flash+=dt; const f=Math.floor(P.flash/0.15)%2===1; P.m.red.visible=f; P.m.blue.visible=!f;
+  S.sirenT-=dt; if(S.sirenT<=0){S.sirenT=0.45; S.sirenHi=!S.sirenHi; tone(S.sirenHi?880:660,0,0.4,"triangle",0.06)}
+  if(P.t>6&&Math.abs(S.v)>3) P.fled=true;
+  if(Math.abs(S.v)<1.2&&d<40&&P.t>1&&S.freeze<=0){ arrest(P.fled?2:1); return }
+  if(d<5.5){ arrest(P.fled||Math.abs(S.v)>3?2:1); return }
+  if(d>420){ P.far+=dt } else P.far=0;
+  if(P.far>6||P.t>150){ endPolice(150); say("Pääsit karkuun! 🎉",4); return }
+  P.rp-=dt;
+  if(P.rp<=0){
+    P.rp=1.2; P.path=route(P.x,P.z,S.x,S.z); P.pi=0;
+    if(P.path&&P.path.length>1){
+      // jos poliisi on jo ensimmäisen solmun ohi reitin suuntaan, ensimmäinen solmu ohitetaan
+      const a=P.path[0], b=P.path[1], l2=(b.x-a.x)**2+(b.z-a.z)**2||1;
+      if(((P.x-a.x)*(b.x-a.x)+(P.z-a.z)*(b.z-a.z))/l2>0) P.pi=1;
+    }
+  }
+  let tx=S.x, tz=S.z;
+  const direct=d<30&&!blocked((P.x+S.x)/2,(P.z+S.z)/2);
+  if(!direct&&P.path&&P.path.length){
+    while(P.pi<P.path.length-1&&Math.hypot(P.path[P.pi].x-P.x,P.path[P.pi].z-P.z)<6) P.pi++;
+    tx=P.path[P.pi].x; tz=P.path[P.pi].z;
+  }
+  const dh=-angDiff(P.h,Math.atan2(-(tx-P.x),-(tz-P.z))), lim=4*dt;
+  P.h+=Math.max(-lim,Math.min(lim,dh));
+  const sp=Math.min(24,14+0.2*P.t)*(Math.abs(dh)>0.8?0.55:1);
+  P.x-=Math.sin(P.h)*sp*dt; P.z-=Math.cos(P.h)*sp*dt;
+  place(P.m,P.x,P.z,P.h);
+}
+function policeCheck(dt){
+  if(S.pol){ updatePolice(dt); return }
+  S.polCd=Math.max(0,S.polCd-dt);
+  if(partCount()>0&&S.polCd<=0&&Math.abs(S.v)*3.6>MAXKMH+1){
+    S.speeding+=dt;
+    if(S.speeding>3&&Math.random()<dt*0.06) startPolice();
+  } else S.speeding=0;
+}
+
+/* ---------- mittarit ---------- */
+function hud(){
+  const kmh=Math.round(Math.abs(S.v)*3.6), nf=n=>n.toFixed(1).replace(".",",");
+  $("speed").innerHTML=`${kmh} km/h<div class="gauges"><span class="${GS.fuel<15?"bad":""}">⛽ ${Math.round(GS.fuel)} %</span><span class="${GS.cond<30?"bad":""}">🔧 ${Math.round(GS.cond)} %</span><span class="${GS.money<0?"bad":""}">${Math.round(GS.money)} €</span><span>⛰ ${Math.round(S.alt||0)} m</span><span>${nf(GS.odo)} km</span><span>matka ${nf(GS.trip)}</span></div>`;
 }
 
 function step(dt){
-  const road=onRoad(S.x,S.z), max=(road?MAXKMH:18)/3.6;
-  if(keys.G) S.v+=4*dt;
-  else if(keys.B) S.v-=(S.v>0?9:2)*dt;
+  const K=S.freeze>0?{}:keys;
+  if(S.freeze>0) S.freeze-=dt;
+  S.hitCd-=dt;
+  const crawl=GS.fuel<=0||GS.cond<=0, road=onRoad(S.x,S.z);
+  const fdx=-Math.sin(S.h), fdz=-Math.cos(S.h), slope=(H(S.x+fdx*2,S.z+fdz*2)-H(S.x-fdx*2,S.z-fdz*2))/4;
+  const max=(crawl?4:Math.min(topKmh(),road?999:18))/3.6*Math.max(0.55,Math.min(1.15,1-slope*2.5)), acc=crawl?1.5:3.6+partCount()*0.5;
+  if(K.G) S.v+=acc*dt;
+  else if(K.B) S.v-=(S.v>0?9:2)*dt;
   else S.v-=Math.sign(S.v)*Math.min(Math.abs(S.v),1.5*dt);
+  if(S.freeze>0&&dt>0) S.v=0;
   if(S.v>max) S.v=Math.max(max,S.v-8*dt);
+  if(S.freeze<=0) S.v-=9.8*slope*0.5*dt;
   S.v=Math.max(-2,S.v);
-  const turn=(keys.L?1:0)-(keys.R?1:0);
+  const turn=(K.L?1:0)-(K.R?1:0);
   S.h+=turn*dt*1.8*Math.max(-1,Math.min(1,S.v/3));
+  const px=S.x, pz=S.z, sp=Math.abs(S.v);
   const nx=S.x-Math.sin(S.h)*S.v*dt, nz=S.z-Math.cos(S.h)*S.v*dt;
   if(!blocked(nx,nz)){S.x=nx;S.z=nz}
-  else if(!blocked(nx,S.z)){S.x=nx;S.v*=0.9}
-  else if(!blocked(S.x,nz)){S.z=nz;S.v*=0.9}
-  else S.v=0;
+  else{
+    if(!blocked(nx,S.z)){S.x=nx;S.v*=0.9}
+    else if(!blocked(S.x,nz)){S.z=nz;S.v*=0.9}
+    else S.v=0;
+    if(sp>4&&S.hitCd<=0){S.hitCd=0.8; damage(Math.min(10,(sp-3)*0.9),"Törmäys!")}
+  }
+  place(moped,S.x,S.z,S.h,turn*Math.min(0.3,S.v/35)); S.alt=H(S.x,S.z)+(W.elev?W.elev.base:0);
+  spin(moped,S.v*dt); { const st=moped.userData.steer; st.rotation.y+=(turn*0.3-st.rotation.y)*Math.min(1,dt*10) }
 
-  moped.position.set(S.x,0,S.z);
-  moped.rotation.set(0,S.h,turn*Math.min(0.3,S.v/35),"YXZ");
+  // kilometrit, bensa ja kuluminen
+  const dd=Math.hypot(S.x-px,S.z-pz)/1000;
+  if(dd>0){GS.odo+=dd; GS.trip+=dd; GS.fuel=Math.max(0,GS.fuel-dd*100*0.01*(1+0.06*partCount())); GS.cond=Math.max(0,GS.cond-dd*0.8)}
+  if(GS.fuel<=0&&!S.dry){S.dry=true; say("⛽ Bensa loppui! Työnnä huoltoasemalle tai tilaa hinausapu (☰).",6)} else if(GS.fuel>0) S.dry=false;
+  if(GS.fuel<15&&GS.fuel>0&&!S.low){S.low=true; say("⛽ Bensa vähissä – etsi huoltoasema (⛽ kartalla).",4)} else if(GS.fuel>=15) S.low=false;
+  S.saveT+=dt; if(S.saveT>4){S.saveT=0; saveGS()}
 
   S.time+=dt; S.msgT-=dt;
-  const dist=Math.hypot(S.target.x-S.x,S.target.z-S.z);
-  if(dist<8){
-    const pts=Math.max(20,Math.round(S.bonus-S.time));
-    S.score+=pts; S.msg=`Perillä! +${pts} p`; S.msgT=3; newTask();
+  updateCars(dt); policeCheck(dt); updateRace(dt);
+
+  // tehtävän suoritus
+  { const T=S.target;
+    if(T.find){
+      const d=Math.hypot(T.hx-S.x,T.hz-S.z);
+      beacon.visible=d<45; if(beacon.visible) beacon.position.set(T.hx,H(T.hx,T.hz)+30,T.hz);
+      if(d<12) completeStep();
+    } else if(Math.hypot(T.x-S.x,T.z-S.z)<9) completeStep();
   }
-  const rel=Math.atan2(-(S.target.x-S.x),-(S.target.z-S.z))-S.h;
+  checkStamps();
+  const T=S.target, dist=Math.hypot(T.x-S.x,T.z-S.z);
+  let hint="";
+  if(T.find){const d=Math.hypot(T.hx-S.x,T.hz-S.z); hint=d<25?" 🔥 Tulikuuma!":d<60?" Kuuma":d<120?" Haalea":" Kylmä"}
+  else if(S.race) hint=` · ${S.race.name} ${Math.max(0,Math.round(S.race.L-S.race.s))} m jäljellä`;
+  const rel=Math.atan2(-(T.x-S.x),-(T.z-S.z))-S.h;
   const arrows=["⬆️","↖️","⬅️","↙️","⬇️","↘️","➡️","↗️"];
   const arrow=arrows[((Math.round(rel/(Math.PI/4))%8)+8)%8];
-  const here=(W.segs.get(cellKey(S.x,S.z))||[]).map(s=>({n:s.name,d:segDist(S.x,S.z,s.a,s.b).d,w:s.width})).filter(s=>s.n&&s.d<s.w/2+3).sort((a,b)=>a.d-b.d)[0];
+  const here=(W.segs.get(cellKey(S.x,S.z))||[]).map(q=>({n:q.name,d:segDist(S.x,S.z,q.a,q.b).d,w:q.width})).filter(q=>q.n&&q.d<q.w/2+3).sort((a,b)=>a.d-b.d)[0];
   $("street").textContent=here?here.n:""; $("street").hidden=!here;
   for(const l of W.labels){
     const d=Math.hypot(l.x-S.x,l.z-S.z), on=d<l.range&&d>7;
@@ -498,20 +1129,26 @@ function step(dt){
     if(l.s) l.s.visible=on;
   }
   for(const t of W.trees) t.group.visible=Math.hypot(t.x-S.x,t.z-S.z)<550;
-  $("task").textContent=(S.msgT>0?S.msg+" ":"")+`${S.target.label} ${arrow} ${Math.round(dist)} m · ${S.score} p`;
-  $("speed").textContent=Math.round(Math.abs(S.v)*3.6)+" km/h";
+  const cd=S.freeze>0&&S.race&&S.race.s===0?`Lähtöön ${Math.ceil(S.freeze)}… `:"";
+  $("task").textContent=(S.msgT>0?S.msg+"\n":"")+cd+`${T.label} ${arrow} ${Math.round(dist)} m`+hint;
+
+  // huoltoasema lähellä?
+  const st=W.fuel.find(p=>Math.hypot(p.x-S.x,p.z-S.z)<45);
+  S.shopName=st?(st.name||"Huoltoasema"):"Huoltoasema";
+  $("shopbtn").hidden=!(st&&Math.abs(S.v)<2&&!S.pol);
+  S.hudT+=dt; if(S.hudT>0.1||dt===0){S.hudT=0; hud()}
 }
 
 function placeCamera(snap){
   const fx=-Math.sin(S.h), fz=-Math.cos(S.h);
   moped.visible=!S.first;
   if(S.first){
-    camera.position.set(S.x,1.6,S.z);
-    camera.lookAt(S.x+fx*10,1.35,S.z+fz*10);
+    camera.position.set(S.x,H(S.x,S.z)+1.6,S.z);
+    camera.lookAt(S.x+fx*10,H(S.x+fx*10,S.z+fz*10)+1.35,S.z+fz*10);
   }else{
-    const want=new THREE.Vector3(S.x-fx*6,3.4,S.z-fz*6);
+    const cx=S.x-fx*6, cz=S.z-fz*6, want=new THREE.Vector3(cx,Math.max(H(S.x,S.z)+3.4,H(cx,cz)+1.6),cz);
     if(snap) camera.position.copy(want); else camera.position.lerp(want,0.12);
-    camera.lookAt(S.x+fx*4,1,S.z+fz*4);
+    camera.lookAt(S.x+fx*4,H(S.x+fx*4,S.z+fz*4)+1,S.z+fz*4);
   }
 }
 
@@ -526,6 +1163,8 @@ function paint(c,s,cx,cz,wpx,hpx,names){
   if(s>0.35) for(let i=Math.floor((cx-hw)/CELL);i<=Math.floor((cx+hw)/CELL);i++) for(let j=Math.floor((cz-hh)/CELL);j<=Math.floor((cz+hh)/CELL);j++)
     for(const r of W.walls.get(i+","+j)||[]) if(!seen.has(r)){seen.add(r); c.beginPath(); poly(r,true); c.fill()}
   for(const r of W.roads){if(!seeing(r.box)||(s<0.3&&r.small)) continue; c.beginPath(); poly(r.pts); c.strokeStyle=r.small?"#a2916c":"#555"; c.lineWidth=r.small?1.5:Math.max(r.width,1.5/s); c.stroke()}
+  { const fs=32/s; c.font=`${fs}px system-ui`; c.textAlign="center"; c.textBaseline="middle";
+    for(const p of W.fuel||[]) if(Math.abs(p.x-cx)<hw&&Math.abs(p.z-cz)<hh) c.fillText("⛽",p.x,p.z); }
   if(!names) return;
   c.setTransform(1,0,0,1,0,0); c.textAlign="center"; c.textBaseline="middle";
   const used=[], text=(t,x,z,color)=>{
@@ -537,6 +1176,19 @@ function paint(c,s,cx,cz,wpx,hpx,names){
   for(const p of W.pois) if(p.name&&p.type!=="parking") text(p.name,p.x,p.z,"#8a3b12");
   for(const [n,lines] of W.names){const l=lines[0], p=l[Math.floor(l.length/2)]; text(n,p.x,p.z,"#123a66")}
 }
+function overlay(c,fx,fy,sc){
+  c.setTransform(1,0,0,1,0,0);
+  const T=S.target;
+  if(T&&T.find){ c.beginPath(); c.arc(fx(T.x),fy(T.z),T.area*sc,0,7); c.fillStyle="#e85d0428"; c.fill(); c.setLineDash([10,8]); c.lineWidth=4; c.strokeStyle="#e85d04"; c.stroke(); c.setLineDash([]) }
+  const r=S.race;
+  if(r){
+    const a=pathAt(r.pts,r.cum,r.s); c.beginPath(); c.moveTo(fx(a.x),fy(a.z));
+    for(let i=a.i;i<r.pts.length;i++) c.lineTo(fx(r.pts[i].x),fy(r.pts[i].z));
+    c.strokeStyle="#ffd60acc"; c.lineWidth=5; c.setLineDash([12,8]); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.arc(fx(a.x),fy(a.z),9,0,7); c.fillStyle="#1d4ed8"; c.fill(); c.lineWidth=2; c.strokeStyle="#fff"; c.stroke();
+  }
+  if(S.pol){ c.beginPath(); c.arc(fx(S.pol.x),fy(S.pol.z),9,0,7); c.fillStyle=Math.floor(Date.now()/250)%2?"#d00":"#14f"; c.fill(); c.lineWidth=2; c.strokeStyle="#fff"; c.stroke() }
+}
 function drawMap(){
   const c=$("map").getContext("2d"), s=0.7;
   paint(c,s,S.x,S.z,280,280,false);
@@ -544,6 +1196,7 @@ function drawMap(){
   if(m>125){dx*=125/m;dz*=125/m}
   c.setTransform(s,0,0,s,140,140);
   c.fillStyle="#ffb703";c.strokeStyle="#000";c.lineWidth=2;c.beginPath();c.arc(dx,dz,11,0,7);c.fill();c.stroke();
+  overlay(c,x=>140+(x-S.x)*s,z=>140+(z-S.z)*s,s);
   c.setTransform(1,0,0,1,140,140); c.rotate(-S.h);
   c.fillStyle="#d00000"; c.beginPath(); c.moveTo(0,-14); c.lineTo(9,10); c.lineTo(-9,10); c.fill();
 }
@@ -555,6 +1208,7 @@ function drawBig(){
   cv.width=innerWidth*2; cv.height=innerHeight*2; cv.style.width=innerWidth+"px"; cv.style.height=innerHeight+"px";
   paint(c,M.s,M.x,M.z,cv.width,cv.height,true);
   const dot=(p,col)=>{c.beginPath(); c.arc(cv.width/2+(p.x-M.x)*M.s,cv.height/2+(p.z-M.z)*M.s,14,0,7); c.fillStyle=col; c.fill(); c.lineWidth=3; c.strokeStyle="#000"; c.stroke()};
+  overlay(c,x=>cv.width/2+(x-M.x)*M.s,z=>cv.height/2+(z-M.z)*M.s,M.s);
   dot(S.target,"#ffb703"); dot(S,"#d00000");
 }
 $("map").style.pointerEvents="auto";
@@ -582,7 +1236,7 @@ let last=0,mapT=0;
 function loop(t){
   if(!running) return;
   const dt=Math.min(0.05,(t-last)/1000||0); last=t;
-  step(dt); placeCamera();
+  step(dt); updateGround(S.x,S.z,2); placeCamera();
   mapT+=dt; if(mapT>0.1){drawMap();mapT=0}
   renderer.render(scene,camera);
   requestAnimationFrame(loop);
@@ -601,9 +1255,11 @@ function start(){
   const o=at(W.p.lat,W.p.lon);
   let n=nearestRoad(o.x,o.z,false)||nearestRoad(o.x,o.z,true);
   try{const a=JSON.parse(localStorage.getItem("mopo-aloitus-"+W.p.name)); if(a){const q=at(a[0],a[1]); n={...q,h:a[2]}}}catch(e){}
-  Object.assign(S,{x:n.x,z:n.z,h:n.h,v:0,score:0,msgT:0}); recent=[];
-  newTask(); $("menu").style.display="none";
-  for(const id of ["task","speed","map","cam","home","bL","bR","bG","bB"]) $(id).hidden=false;
+  Object.assign(S,{x:n.x,z:n.z,h:n.h,v:0,msgT:0,freeze:0,hitCd:0,polCd:40,speeding:0,pol:null,race:null,cars:[],carT:0,noRace:0,dry:false,low:false,home:{x:n.x,z:n.z,h:n.h}});
+  W.fuel=W.pois.filter(p=>p.type==="fuel"); recent=[];
+  updateGround(S.x,S.z,999);
+  newTask(true); $("menu").style.display="none";
+  for(const id of ["task","speed","map","cam","home","bL","bR","bG","bB","passbtn","mute","horn","pausebtn"]) $(id).hidden=false;
   placeCamera(true); running=true; last=performance.now(); requestAnimationFrame(loop);
 }
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
@@ -627,9 +1283,13 @@ for(const [name,value] of COLORS){
 document.querySelectorAll("[data-place]").forEach(b=>b.onclick=async()=>{
   const all=document.querySelectorAll("[data-place]");
   all.forEach(x=>x.disabled=true); $("status").textContent="Ladataan karttaa… (laaja alue, ensimmäinen kerta voi kestää pari minuuttia)";
-  $("help").textContent="";
+  initAudio(); $("help").textContent="";
   const key=b.dataset.place;
-  try{ const d=await load(key); build(d); lastData={key,json:JSON.stringify({v:d.vanha?1:4,lat:d.lat,lon:d.lon,elements:d.elements})}; $("save").hidden=false; start(); $("status").textContent="Valitse alue ja mopon väri"; }
+  try{ const d=await load(key); const eb=elevBounds(d);
+    if(!d.elev||!elevCovers(d.elev,eb)){ $("status").textContent="Haetaan korkeustietoja…"; d.elev=await getElevation(key,d,eb); }
+    build(d); lastData={key,json:JSON.stringify({v:d.vanha?1:5,lat:d.lat,lon:d.lon,elements:d.elements,elev:packElev(d.elev)})}; $("save").hidden=false; start();
+    if(d.elev.src==="flat") say("⛰ Korkeustietoa ei saatu – maasto on tasainen.",6); else if(d.elev.src==="om") say("⛰ Karkea korkeusdata (Open-Meteo).",5);
+    $("status").textContent="Valitse alue ja mopon väri"; }
   catch(e){ console.error(e); $("status").textContent="Lataus ei onnistunut: "+e.message+". Yritä hetken päästä uudelleen.";
     const link=document.createElement("a"); link.style.color="#ffd60a"; link.target="_blank";
     link.href=SERVERS[0]+"?data="+encodeURIComponent(query(PLACES[key])); link.textContent="Hae karttadata suoraan selaimella";
@@ -678,8 +1338,128 @@ $("offline").onclick=async()=>{
 let installEvent=null;
 addEventListener("beforeinstallprompt",e=>{e.preventDefault(); installEvent=e; $("install").hidden=false});
 $("install").onclick=async()=>{ if(!installEvent) return; installEvent.prompt(); await installEvent.userChoice; installEvent=null; $("install").hidden=true };
+/* ---------- passi ---------- */
+let passport={};
+try{passport=JSON.parse(localStorage.getItem("mopo-passi"))||{}}catch(e){}
+function checkStamps(){
+  const here=passport[W.p.name]||(passport[W.p.name]={});
+  for(const p of W.pois){
+    if(p.type!=="sight"||here[p.name]) continue;
+    // leima, kun ollaan nähtävyyden vieressä tai sitä lähimmällä tiellä
+    if(!p.road) p.road=Math.hypot(p.x-S.x,p.z-S.z)<150?nearestRoad(p.x,p.z,true):null;
+    const near=Math.hypot(p.x-S.x,p.z-S.z)<25||(p.road&&p.road.d<100&&Math.hypot(p.road.x-S.x,p.road.z-S.z)<10);
+    if(!near) continue;
+    here[p.name]=new Date().toLocaleDateString("fi-FI");
+    try{localStorage.setItem("mopo-passi",JSON.stringify(passport))}catch(e){}
+    S.msg=`Uusi leima: ${p.name}!`; S.msgT=4; chime([523,659,784,1047]);
+  }
+}
+$("passbtn").onclick=()=>{
+  running=false; for(const k in keys) keys[k]=false;
+  const here=passport[W.p.name]||{}, all=[...new Set(W.pois.filter(p=>p.type==="sight").map(p=>p.name))];
+  const got=Object.keys(here);
+  $("passtitle").textContent=`Passi – ${W.p.name}`;
+  $("passcount").textContent=all.length?`Leimoja ${all.filter(n=>here[n]).length} / ${all.length}`:"Tällä alueella ei ole kartalle merkittyjä nähtävyyksiä.";
+  $("passlist").textContent="";
+  for(const n of got){
+    const li=document.createElement("li"), d=document.createElement("small");
+    li.textContent="★ "+n; d.textContent=here[n]; li.append(d); $("passlist").append(li);
+  }
+  $("pass").hidden=false;
+};
+$("passclose").onclick=()=>{$("pass").hidden=true; running=true; last=performance.now(); requestAnimationFrame(loop)};
+
+/* ---------- äänet (tehdään selaimessa, ei äänitiedostoja) ---------- */
+let AC=null, engine=null, engineGain=null, muted=false;
+try{muted=localStorage.getItem("mopo-mykka")==="1"}catch(e){}
+function initAudio(){
+  const A=window.AudioContext||window.webkitAudioContext; if(!A) return;
+  if(!AC){
+    AC=new A();
+    engine=AC.createOscillator(); engine.type="sawtooth"; engine.frequency.value=45;
+    const filter=AC.createBiquadFilter(); filter.type="lowpass"; filter.frequency.value=500;
+    engineGain=AC.createGain(); engineGain.gain.value=0;
+    engine.connect(filter).connect(engineGain).connect(AC.destination); engine.start();
+  }
+  if(AC.state!=="running") AC.resume();
+}
+function tone(freq,start,len,type,vol){
+  if(!AC||muted) return;
+  const o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime+start;
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+0.02);
+  g.gain.setValueAtTime(vol,t+len-0.05); g.gain.linearRampToValueAtTime(0,t+len);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t+len);
+}
+const chime=notes=>notes.forEach((f,i)=>tone(f,i*0.12,0.18,"triangle",0.2));
+function crashSound(){ initAudio(); tone(95,0,0.25,"square",0.16); tone(60,0.04,0.35,"sawtooth",0.12); }
+function horn(){ initAudio(); for(const f of [415,523]) tone(f,0,0.45,"square",0.08); }
+setInterval(()=>{
+  if(!AC) return;
+  const v=Math.abs(S.v), on=running&&!muted&&GS.fuel>0;
+  engine.frequency.setTargetAtTime(45+v*7+(keys.G?12:0),AC.currentTime,0.08);
+  engineGain.gain.setTargetAtTime(on?0.05+v*0.004:0,AC.currentTime,0.08);
+},80);
+const muteText=()=>$("mute").textContent=muted?"🔇 Äänet":"🔊 Äänet";
+muteText();
+$("mute").onclick=()=>{muted=!muted; initAudio(); muteText(); try{localStorage.setItem("mopo-mykka",muted?"1":"0")}catch(e){}};
+$("horn").onpointerdown=e=>{e.preventDefault(); horn()};
+addEventListener("keydown",e=>{if(e.key.toLowerCase()==="h"&&!e.repeat&&running) horn()});
+addEventListener("pointerdown",()=>{if(AC) initAudio()});
+document.addEventListener("visibilitychange",()=>{if(AC) document.hidden?AC.suspend():AC.resume()});
 $("cam").onclick=()=>{S.first=!S.first;placeCamera(true)};
-$("home").onclick=()=>{running=false;$("street").hidden=true;$("menu").style.display="flex";for(const id of ["task","speed","map","cam","home","bL","bR","bG","bB"]) $(id).hidden=true};
+$("home").onclick=()=>{running=false;$("street").hidden=true;$("shopbtn").hidden=true;$("pausemenu").hidden=true;$("menu").style.display="flex";for(const id of ["task","speed","map","cam","home","bL","bR","bG","bB","passbtn","mute","horn","pausebtn"]) $(id).hidden=true};
+
+/* ---------- tauko, huoltoasema ja talli ---------- */
+$("pausemenu").append($("cam"),$("passbtn"),$("mute"),$("home"));
+$("home").textContent="Päävalikko";
+function renderPause(){
+  $("pmstats").textContent=`Raha ${Math.round(GS.money)} € · tankki ${Math.round(GS.fuel)} % · kunto ${Math.round(GS.cond)} %\nMatkamittari ${GS.odo.toFixed(1)} km · päivämatka ${GS.trip.toFixed(1)} km\nViritysosia ${partCount()}/${PARTS.length} · huippunopeus ${Math.round(topKmh())} km/h`;
+  $("garage").hidden=W.fuel.length>0;
+  $("tow").textContent=`Hinausapu (${TOW_PRICE} €)`;
+}
+$("pausebtn").onclick=()=>{pauseGame(); renderPause(); $("pausemenu").hidden=false};
+$("resume").onclick=()=>{};
+$("skip").onclick=()=>newTask();
+$("tripreset").onclick=()=>{GS.trip=0; saveGS()};
+$("tow").onclick=()=>{
+  if(S.pol){say("Poliisi ajaa takaa – hinausta ei voi tilata!",3); return}
+  GS.money-=TOW_PRICE; endRace();
+  const st=W.fuel.slice().sort((a,b)=>Math.hypot(a.x-S.x,a.z-S.z)-Math.hypot(b.x-S.x,b.z-S.z))[0];
+  const n=st?(nearestRoad(st.x,st.z,false)||nearestRoad(st.x,st.z,true)):S.home;
+  Object.assign(S,{x:n.x,z:n.z,h:n.h||0,v:0}); GS.fuel=Math.max(GS.fuel,10); GS.cond=Math.max(GS.cond,10); saveGS();
+  placeCamera(true); newTask(); say(`Hinausauto vei sinut ${st?"huoltoasemalle":"lähtöpaikalle"}. −${TOW_PRICE} €`,5);
+};
+$("pausemenu").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b||!b.id) return;
+  if(["passbtn","home","garage"].includes(b.id)) $("pausemenu").hidden=true;
+  else if(["resume","skip","tow","cam"].includes(b.id)){ $("pausemenu").hidden=true; resume() }
+  else renderPause();
+});
+function renderShop(){
+  const sh=$("shop"); sh.textContent="";
+  sh.append(mk("h2",S.shopName||"Talli"),
+    mk("p",`Raha ${Math.round(GS.money)} € · tankki ${Math.round(GS.fuel)} % · kunto ${Math.round(GS.cond)} %\nHuippunopeus ${Math.round(topKmh())} km/h`));
+  const buy=(label,cost,fn,off)=>sh.append(mk("button",`${label} – ${cost} €`,b=>{
+    b.disabled=!!off||GS.money<cost;
+    b.onclick=()=>{ if(GS.money<cost) return; GS.money-=cost; fn(); saveGS(); chime([880,1175]); renderShop() };
+  }));
+  const fuelNeed=100-GS.fuel, repNeed=100-GS.cond;
+  sh.append(mk("h3","Tankkaus"));
+  buy("Tankkaa 10 %",Math.ceil(Math.min(10,fuelNeed)*FUEL_PRICE),()=>{GS.fuel=Math.min(100,GS.fuel+10)},fuelNeed<=0.5);
+  buy("Täytä tankki",Math.ceil(fuelNeed*FUEL_PRICE),()=>{GS.fuel=100},fuelNeed<=0.5);
+  sh.append(mk("h3","Korjaus"));
+  buy("Korjaa täyteen",Math.ceil(repNeed*REPAIR_PRICE),()=>{GS.cond=100},repNeed<=0.5);
+  sh.append(mk("h3","Viritys"),mk("p",`Viritys on laitonta: jos poliisi saa kiinni, osat takavarikoidaan ja saat ${FINE} € sakon (kaksinkertaisen, jos pakenet).`));
+  for(const p of PARTS){
+    if(GS.parts[p.id]) sh.append(mk("button","✓ "+p.name+" asennettu",b=>b.disabled=true));
+    else buy(`${p.name} +${p.kmh} km/h`,p.price,()=>{GS.parts[p.id]=true});
+  }
+  sh.append(mk("button","Sulje",b=>b.onclick=()=>{$("shop").hidden=true; resume()}));
+}
+function openShop(){ pauseGame(); renderShop(); $("shop").hidden=false }
+$("shopbtn").onclick=openShop;
+$("garage").onclick=()=>{S.shopName="Talli"; openShop()};
 </script>
 </body>
 </html>
